@@ -31,7 +31,7 @@ export async function downloadBackup(send) {
   const backup = await send('exportBackup');
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' })),
-    download: `pricewatchy-backup-${backup.exportedAt.slice(0, 10)}.json`,
+    download: `PriceWatchy-backup-${backup.exportedAt.slice(0, 10)}.json`,
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
@@ -86,7 +86,7 @@ export function setupMenu(app) {
     if (app.isPopup) return openAdvanced('#restore');
     const chosen = await chooseBackupFile();
     if (!chosen) return; // cancelled
-    if (chosen.invalid) return app.msg("That file isn't a pricewatchy backup.", true);
+    if (chosen.invalid) return app.msg("That file isn't a PriceWatchy backup.", true);
     const { backup: b, fileName } = chosen;
     const n = b.db.products.length, lists = b.db.lists.length, have = app.productCount();
     const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;

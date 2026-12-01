@@ -86,6 +86,6 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
 export function errorMessage(e) {
   const text = e instanceof Error ? e.message : String(e);
   if (e instanceof UserError || /took too long|Couldn't open|Couldn't read/.test(text)) return text;
-  console.error('[pricewatchy]', e);
+  console.error('[PriceWatchy]', e);
   return 'Something went wrong. Try again.';
 }

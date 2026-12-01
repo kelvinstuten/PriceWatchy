@@ -55,7 +55,7 @@ $('#restore').addEventListener('click', async (e) => {
   }
   const chosen = await chooseBackupFile();
   if (!chosen) return; // cancelled
-  if (chosen.invalid) return say('#backupStatus', "That file isn't a pricewatchy backup.");
+  if (chosen.invalid) return say('#backupStatus', "That file isn't a PriceWatchy backup.");
   pending = chosen.backup;
   const n = pending.db.products.length;
   btn.textContent = `Replace everything with ${n} product${n === 1 ? '' : 's'}?`;

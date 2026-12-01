@@ -145,7 +145,7 @@ export async function exportBackup(store) {
 
 /** Replaces everything with a backup file's contents. Returns the number of products. */
 export async function importBackup(store, backup) {
-  if (!isBackup(backup)) fail("That file isn't a pricewatchy backup.");
+  if (!isBackup(backup)) fail("That file isn't a PriceWatchy backup.");
   await store.importAll(backup);
   return backup.db.products.length;
 }

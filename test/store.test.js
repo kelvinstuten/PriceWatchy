@@ -71,7 +71,7 @@ test('a crafted or broken backup is refused; id counters never fall behind', asy
     { ...good, db: { ...good.db, products: [{ ...good.db.products[0], targetPrice: 'cheap' }] } },
     { ...good, db: { ...good.db, products: [good.db.products[0], good.db.products[0]] } },
     { ...good, db: { ...good.db, products: [{ ...good.db.products[0], url: 'javascript:alert(1)' }] } },
-  ]) await assert.rejects(importBackup(store, bad), /isn't a pricewatchy backup/);
+  ]) await assert.rejects(importBackup(store, bad), /isn't a PriceWatchy backup/);
   await importBackup(store, good);
   const db = await store.read();
   assert.equal(db.nextId, 8);

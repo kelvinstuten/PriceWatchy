@@ -121,7 +121,7 @@ function needsBackup() {
 const closeButton = (which) => `<button type="button" class="banner-close" data-close-message="${which}" title="Close" aria-label="Close">×</button>`;
 
 function welcomeBannerHtml() {
-  return `<div class="banner">${KEY_ICON}<span><b>Already using pricewatchy on another computer?</b> Turn on sync to bring your products over (the same browser, signed in to the same account), or restore a backup file. New here? Just add your first product.</span>
+  return `<div class="banner">${KEY_ICON}<span><b>Already using PriceWatchy on another computer?</b> Turn on sync to bring your products over (the same browser, signed in to the same account), or restore a backup file. New here? Just add your first product.</span>
     <span class="banner-actions"><button type="button" data-menu="sync">Turn on sync</button><button type="button" data-menu="restore">Restore a backup</button></span>${closeButton('welcome')}</div>`;
 }
 

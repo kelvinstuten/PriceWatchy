@@ -1,10 +1,10 @@
-# pricewatchy browser extension
+# PriceWatchy browser extension
 
 Track the prices of products in any webshop. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
 
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
-- **Right-click a page → Track this page with pricewatchy** does the same without the popup.
-- **No price in the page data?** A bar asks you to click the price once; pricewatchy remembers that spot.
+- **Right-click a page → Track this page with PriceWatchy** does the same without the popup.
+- **No price in the page data?** A bar asks you to click the price once; PriceWatchy remembers that spot.
 - **Checks** run on a schedule (every 3 hours by default) in a minimized window that closes itself. Visiting a tracked product yourself also updates it.
 - **A number on the icon**, like unread mail: products that changed since you last looked. The bell on each product decides what counts: every drop, only at your target price, or off.
 - **Settings**: download a backup, restore one, theme (auto/light/dark), Advanced (check interval, sync between browsers, numbers).
@@ -29,6 +29,7 @@ It asks to "read and change data on all websites": it needs that to open and rea
 
 ```
 manifest.json
+icons/          logo.svg is the logo; icon-16/32/48/128.png are exported from it for the toolbar
 background/     the service worker — the only code that writes storage
   main.js         connects everything to Chrome: messages, alarms, right-click menu, opening the app
   commands.js     what the pages can ask for ({ cmd: 'add', url }, { cmd: 'state' }, …)

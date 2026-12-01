@@ -61,7 +61,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   scheduleChecks();
   store.read().then(showCount);
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'track', title: 'Track this page with pricewatchy', contexts: ['page', 'image'], documentUrlPatterns: ['https://*/*', 'http://*/*'] });
+    chrome.contextMenus.create({ id: 'track', title: 'Track this page with PriceWatchy', contexts: ['page', 'image'], documentUrlPatterns: ['https://*/*', 'http://*/*'] });
   });
   if (reason === 'install') openApp();
 });
@@ -84,10 +84,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'track' || !tab?.id) return;
   try {
     const { product: p, existed, picking } = await run({ cmd: 'trackTab', tabId: tab.id });
-    if (existed) toast(tab.id, "pricewatchy: you're already tracking this page");
-    else if (!picking) toast(tab.id, `pricewatchy: tracking at ${money(p.price, p.currency)}`);
+    if (existed) toast(tab.id, "PriceWatchy: you're already tracking this page");
+    else if (!picking) toast(tab.id, `PriceWatchy: tracking at ${money(p.price, p.currency)}`);
   } catch (e) {
-    toast(tab.id, `pricewatchy couldn't track this page: ${errorMessage(e)}`, true);
+    toast(tab.id, `PriceWatchy couldn't track this page: ${errorMessage(e)}`, true);
   }
 });
 
@@ -131,10 +131,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 async function onPicked(productId, selector, tabId) {
   const r = await readTab(tabId, selector, 2).catch(() => null);
   if (!r || r.price === null) {
-    toast(tabId, "pricewatchy couldn't read a price there. Open the product again to pick it once more.", true);
+    toast(tabId, "PriceWatchy couldn't read a price there. Open the product again to pick it once more.", true);
     return;
   }
   await store.update(({ db }) => { const p = db.products.find((x) => x.id === productId); if (p) p.selector = selector; });
   await saveRead(store, productId, r);
-  toast(tabId, `pricewatchy: tracking at ${money(r.price, r.currency)}`);
+  toast(tabId, `PriceWatchy: tracking at ${money(r.price, r.currency)}`);
 }

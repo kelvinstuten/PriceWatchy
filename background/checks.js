@@ -55,5 +55,5 @@ export async function showCount(db) {
   const ids = new Set(db.products.map((p) => p.id));
   const n = db.unseen.filter((id) => ids.has(id)).length;
   await chrome.action.setBadgeText({ text: n ? (n > 99 ? '99+' : String(n)) : '' });
-  await chrome.action.setTitle({ title: n ? `pricewatchy: ${n} new price change${n === 1 ? '' : 's'}` : 'pricewatchy' });
+  await chrome.action.setTitle({ title: n ? `PriceWatchy: ${n} new price change${n === 1 ? '' : 's'}` : 'PriceWatchy' });
 }

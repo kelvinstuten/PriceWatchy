@@ -199,7 +199,7 @@ test('backup: round trip replaces everything; bad files are refused', async () =
 
   const two = setup({ 'https://shop.nl/p/9': page(1) });
   await two.run({ cmd: 'add', url: 'https://shop.nl/p/9' });
-  await assert.rejects(two.run({ cmd: 'importBackup', backup: { format: 'nope' } }), /isn't a pricewatchy backup/);
+  await assert.rejects(two.run({ cmd: 'importBackup', backup: { format: 'nope' } }), /isn't a PriceWatchy backup/);
   assert.equal(await two.run({ cmd: 'importBackup', backup: structuredClone(backup) }), 2);
   const db = await two.store.read();
   assert.deepEqual(db.products.map((p) => p.url).sort(), ['https://shop.nl/p/1', 'https://shop.nl/p/2']);

@@ -1,4 +1,4 @@
-/* pricewatchy: styles for the app, the popup (html.popup) and the Advanced page. */
+/* PriceWatchy: styles for the app, the popup (html.popup) and the Advanced page. */
 @font-face {
   font-family: "Barlow Condensed";
   font-style: normal;
@@ -37,7 +37,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 sys
 header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 32px; letter-spacing: .01em; line-height: 1.1; }
 .brand { display: inline-flex; align-items: center; gap: 10px; }
-.brand svg { width: 38px; height: 38px; flex: none; }
+.brand img { width: 38px; height: 38px; flex: none; }
 .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sub { color: var(--muted); font-size: 13px; }
 a.sub { text-decoration: none; }
@@ -244,7 +244,7 @@ html.popup body { max-height: 600px; overflow-y: auto; }
 html.popup .wrap { padding: 12px 14px 16px; max-width: none; }
 html.popup header { margin-bottom: 10px; align-items: center; gap: 8px; }
 html.popup h1 { font-size: 26px; }
-html.popup .brand svg { width: 30px; height: 30px; }
+html.popup .brand img { width: 30px; height: 30px; }
 html.popup .track-tab { width: 100%; padding: 10px 14px; }
 .or { display: flex; align-items: center; gap: 10px; margin: 8px 2px; font-size: 12px; color: var(--muted); }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
