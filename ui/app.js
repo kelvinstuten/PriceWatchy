@@ -545,7 +545,8 @@ if (IS_POPUP) {
 
   // An opened panel makes a card taller than the popup: scroll it into view (once, when it opens)
   new MutationObserver(() => {
-    const card = revealPanel && panel && document.querySelector(`#list .card[data-id="${panel.id}"]`);
+    if (!revealPanel || !panel) return;
+    const card = document.querySelector(`#list .card[data-id="${panel.id}"]`);
     if (!card?.querySelector('.history .sub, .history svg, .panel')) return;
     if (card.querySelector('.history .sub')?.textContent === 'Loading…') return; // wait for the chart
     revealPanel = false;
