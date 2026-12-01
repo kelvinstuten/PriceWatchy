@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced · pricewatchy</title>
+<script src="before-paint.js"></script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="advanced">
+<div class="wrap">
+  <header>
+    <h1><span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 6h22a6 6 0 0 1 6 6v22a6 6 0 0 1-1.8 4.2L36.4 58a6 6 0 0 1-8.5 0L6 36.1a6 6 0 0 1 0-8.5L25.8 7.8A6 6 0 0 1 30 6z" fill="var(--logo)"/><ellipse cx="36" cy="28" rx="12" ry="10" fill="#fff"/><circle cx="39.5" cy="31" r="5.5" fill="#2A1B14"/><circle cx="41.5" cy="29" r="1.8" fill="#fff"/><circle cx="49" cy="15" r="3" fill="var(--bg)"/></svg><span>Advanced</span></span></h1>
+    <a href="app.html" class="sub">← Back to pricewatchy</a>
+  </header>
+
+  <section>
+    <h2>Price checks</h2>
+    <select id="interval" aria-label="How often prices are checked">
+      <option value="60">Every hour</option>
+      <option value="180">Every 3 hours</option>
+      <option value="360">Every 6 hours</option>
+      <option value="720">Every 12 hours</option>
+      <option value="1440">Once a day</option>
+    </select>
+    <p class="status" id="intervalStatus">Checks run in this browser, in a minimized window, while it's open.</p>
+  </section>
+
+  <section>
+    <h2>Sync between browsers</h2>
+    <label class="check"><input type="checkbox" id="sync"> Sync my products with my browser account</label>
+    <p class="status" id="syncStatus"></p>
+    <p class="status">Uses your browser's own sync, for example Chrome on your laptop and on your desktop, signed in to the same account. Products, lists, targets and bell settings are synced; each browser checks the prices itself. To move to a different browser (Chrome → Firefox), use a backup file.</p>
+  </section>
+
+  <section>
+    <h2>Backup</h2>
+    <div class="buttons">
+      <button type="button" class="primary" id="backup">Download backup</button>
+      <button type="button" id="restore">Restore a backup…</button>
+    </div>
+    <p class="status" id="backupStatus"></p>
+  </section>
+
+  <section>
+    <h2>In this browser</h2>
+    <div class="stats-grid" id="stats"></div>
+    <p class="status">Your products and prices are stored in this browser only. The theme is under Settings → Theme in the app.</p>
+  </section>
+</div>
+<script type="module" src="advanced.js"></script>
+</body>
+</html>
