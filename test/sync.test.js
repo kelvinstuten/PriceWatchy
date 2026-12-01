@@ -116,3 +116,24 @@ test('bad or foreign data in sync storage is ignored', () => {
   assert.equal(db.products.length + db.lists.length, 0);
   assert.equal(r.changed, false);
 });
+
+test('with sync on, restoring an older backup wins: added products leave sync, deleted ones come back', async () => {
+  const cloud = {};
+  const a = browser(), b = browser();
+  await add(a, 'https://shop.nl/p/1');
+  const two = await add(a, 'https://shop.nl/p/2');
+  await syncNow(a, cloud);
+  const backup = await a.exportAll();
+
+  await deleteProduct(a, two.id);
+  await add(a, 'https://shop.nl/p/3');
+  await syncNow(a, cloud);
+  await syncNow(b, cloud);
+  assert.deepEqual(await urls(b), ['https://shop.nl/p/1', 'https://shop.nl/p/3']);
+
+  await a.importAll(structuredClone(backup)); // restore the old version, keeping a's own sync bookkeeping
+  await syncNow(a, cloud);
+  assert.deepEqual(await urls(a), ['https://shop.nl/p/1', 'https://shop.nl/p/2']); // not undone by sync
+  await syncNow(b, cloud);
+  assert.deepEqual(await urls(b), ['https://shop.nl/p/1', 'https://shop.nl/p/2']); // the other browser follows
+});

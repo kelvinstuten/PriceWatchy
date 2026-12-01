@@ -20,7 +20,7 @@ const OLD_DB = {
 };
 const OLD_HISTORY = [{ at: '2026-11-29T10:00:00.000Z', price: 20, original_price: null, availability: 'In stock' }, { at: '2026-11-30T10:00:00.000Z', price: 18, original_price: 25, availability: 'In stock' }];
 
-function expectConverted(db, history) {
+function expectConverted(db, history, unseen = [1], settings = { interval: 360, sync: true, syncError: null, lastSyncAt: null, lastBackupAt: null, welcomeClosed: false, backupReminderClosedAt: null }) {
   const p = db.products[0];
   assert.equal(db.version, 2);
   assert.deepEqual(
@@ -29,9 +29,10 @@ function expectConverted(db, history) {
   );
   assert.equal('highest_price' in p || 'source' in p || 'notify_enabled' in p, false);
   assert.deepEqual(db.lists, [{ id: 1, name: 'Kitchen', uid: 'abc' }]);
-  assert.deepEqual(db.settings, { interval: 360, sync: true, syncError: null, lastSyncAt: null, lastBackupAt: null, welcomeClosed: false, backupReminderClosedAt: null });
-  assert.deepEqual(db.unseen, [1]);
+  assert.deepEqual(db.settings, settings);
+  assert.deepEqual(db.unseen, unseen);
   assert.equal(db.lastCheckAt, OLD_DB.lastPollAt);
+  assert.equal(db.syncSeen, null);
   assert.deepEqual(history[1], { at: OLD_HISTORY[1].at, price: 18, originalPrice: 25, availability: 'In stock' });
 }
 
@@ -47,7 +48,9 @@ test('a backup file from extension 0.3 can be restored', async () => {
   const store = createStore(memoryKv());
   const count = await importBackup(store, { format: 'pricewatchy-backup', version: 1, exportedAt: '2026-11-30T12:00:00.000Z', db: OLD_DB, histories: { 1: OLD_HISTORY } });
   assert.equal(count, 1);
-  expectConverted(await store.read(), await store.history(1));
+  // From a backup: the interval comes along; this browser keeps its own sync setting; "last backup" is the file's date;
+  // the icon count starts at zero
+  expectConverted(await store.read(), await store.history(1), [], { interval: 360, sync: false, syncError: null, lastSyncAt: null, lastBackupAt: '2026-11-30T12:00:00.000Z', welcomeClosed: false, backupReminderClosedAt: null });
 });
 
 test('sync items are the same as 0.3 wrote, so browsers already syncing stay in step', async () => {

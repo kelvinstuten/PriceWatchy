@@ -2,6 +2,7 @@
 // "db" holds products, lists and settings; each product's price history is its own key ("h:<id>"),
 // so a price check rewrites one small history instead of everything.
 // Only the background worker writes; the pages read (and get chrome.storage.onChanged when something changes).
+import { INTERVALS } from './model.js';
 
 const VERSION = 2;
 const DEFAULT_SETTINGS = { interval: 180, sync: false, syncError: null, lastSyncAt: null, lastBackupAt: null, welcomeClosed: false, backupReminderClosedAt: null };
@@ -67,12 +68,23 @@ export function createStore(kv) {
     return { format: 'pricewatchy-backup', version: VERSION, exportedAt: new Date().toISOString(), db, histories };
   }
 
-  /** Replaces everything with a backup (checked with isBackup first). */
+  /**
+   * Replaces the products, lists and price history with a backup's (checked with isBackup first). This browser keeps
+   * its own settings (sync, closed messages, sync bookkeeping); only the check interval comes from the backup.
+   * "Last backup" becomes the file's date: you have that backup, so no reminder right after restoring it.
+   */
   function importAll(backup) {
     const { db: next, histories } = backup.version === 1 ? fromVersion1(backup) : backup;
     return update(({ db, setHistory, dropHistory }) => {
       for (const p of db.products) dropHistory(p.id);
-      Object.assign(db, emptyDb(), next, { settings: { ...DEFAULT_SETTINGS, ...next.settings } });
+      const { settings: own, syncSeen } = db;
+      const interval = INTERVALS.includes(next.settings?.interval) ? next.settings.interval : own.interval;
+      const lastBackupAt = Number.isNaN(Date.parse(backup.exportedAt)) ? new Date().toISOString() : backup.exportedAt;
+      Object.assign(db, emptyDb(), {
+        products: next.products, lists: next.lists, lastCheckAt: next.lastCheckAt ?? null,
+        settings: { ...DEFAULT_SETTINGS, ...own, interval, lastBackupAt },
+        syncSeen, // this browser's sync bookkeeping: so sync treats the restore as changes made here
+      });
       // New ids always come after the ones in the backup
       db.nextId = Math.max(Number(next.nextId) || 1, ...db.products.map((p) => p.id + 1));
       db.nextListId = Math.max(Number(next.nextListId) || 1, ...db.lists.map((l) => l.id + 1));

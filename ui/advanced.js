@@ -6,6 +6,8 @@ import { send } from './send.js';
 const $ = (s) => document.querySelector(s);
 const say = (sel, text) => { $(sel).textContent = text; };
 
+let note = null; // the outcome of an action here; a refresh doesn't replace it
+
 async function load() {
   const { products, lists, settings } = await send('state');
   $('#interval').value = String(settings.interval);
@@ -13,7 +15,7 @@ async function load() {
   say('#syncStatus', !settings.sync ? 'Off: your products stay in this browser only.'
     : settings.syncError ? `Problem: ${settings.syncError}`
       : settings.lastSyncAt ? `On. Last synced ${dateTime(settings.lastSyncAt)}.` : 'On.');
-  say('#backupStatus', settings.lastBackupAt ? `Last backup: ${dateTime(settings.lastBackupAt)}.` : 'No backup yet. Your products only live in this browser.');
+  say('#backupStatus', note ?? (settings.lastBackupAt ? `Last backup: ${dateTime(settings.lastBackupAt)}.` : 'No backup yet. Your products only live in this browser.'));
   const stats = [['Products', products.length], ['Lists', lists.length], ['With issues', products.filter((p) => p.error).length], ['Price drops now', products.filter((p) => p.previousPrice !== null && p.price < p.previousPrice).length]];
   $('#stats').replaceChildren(...stats.map(([k, v]) => {
     const box = Object.assign(document.createElement('div'), { className: 'metric' });
@@ -41,8 +43,11 @@ let pending = null;
 $('#restore').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   if (pending) {
-    try { const n = await send('importBackup', { backup: pending }); say('#backupStatus', `Restored ${n} product${n === 1 ? '' : 's'} ✓`); }
-    catch (err) { say('#backupStatus', err.message); }
+    try {
+      const n = await send('importBackup', { backup: pending });
+      note = `Restored ${n} product${n === 1 ? '' : 's'} ✓`;
+      say('#backupStatus', note);
+    } catch (err) { say('#backupStatus', err.message); }
     pending = null;
     btn.textContent = 'Restore a backup…';
     btn.classList.remove('danger-outline');

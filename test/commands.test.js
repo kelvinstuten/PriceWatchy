@@ -256,3 +256,34 @@ test('closing the yellow messages: welcome for good, the backup reminder for now
   assert.equal(s.welcomeClosed, true);
   assert.ok(Date.now() - Date.parse(s.backupReminderClosedAt) < 5000);
 });
+
+test('restore an older backup after adding and deleting products: exactly the backup comes back', async () => {
+  const pages = { 'https://shop.nl/p/1': page(10), 'https://shop.nl/p/2': page(20), 'https://shop.nl/p/3': page(30), 'https://shop.nl/p/4': page(40) };
+  const { run, store } = setup(pages);
+  const one = await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  const two = await run({ cmd: 'add', url: 'https://shop.nl/p/2' });
+  const list = await run({ cmd: 'createList', name: 'Kitchen' });
+  await run({ cmd: 'setInList', listId: list.id, productId: one.id, inList: true });
+  await saveRead(store, two.id, page(18)); // some history
+  await run({ cmd: 'closeMessage', which: 'welcome' });
+  const backup = await run({ cmd: 'exportBackup' });
+
+  // Afterwards: delete one, add two new ones, change a target, rename the list
+  await run({ cmd: 'delete', productId: two.id });
+  const three = await run({ cmd: 'add', url: 'https://shop.nl/p/3' });
+  await run({ cmd: 'add', url: 'https://shop.nl/p/4' });
+  await run({ cmd: 'setNotify', productId: one.id, targetPrice: 5 });
+  await run({ cmd: 'renameList', listId: list.id, name: 'Changed' });
+
+  assert.equal(await run({ cmd: 'importBackup', backup: structuredClone(backup) }), 2);
+  const s = await run({ cmd: 'state' });
+  assert.deepEqual(s.products.map((p) => p.url).sort(), ['https://shop.nl/p/1', 'https://shop.nl/p/2']);
+  assert.equal(s.products.find((p) => p.id === one.id).targetPrice, null);
+  assert.deepEqual(s.lists.map((l) => l.name), ['Kitchen']);
+  assert.deepEqual((await run({ cmd: 'history', productId: two.id })).map((r) => r.price), [20, 18]); // the deleted one's history is back
+  assert.deepEqual(await run({ cmd: 'history', productId: three.id }), []); // the added one's history is gone
+  assert.equal(s.settings.lastBackupAt, backup.exportedAt); // no "make a backup" reminder right after restoring
+  assert.equal(s.settings.welcomeClosed, true); // this browser's own choices stay
+  const added = await run({ cmd: 'add', url: 'https://shop.nl/p/3' }); // new ids don't collide with restored ones
+  assert.ok(added.id > Math.max(...s.products.map((p) => p.id)));
+});
