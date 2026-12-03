@@ -1,11 +1,13 @@
-// Reads product data from the page the browser has loaded (after JavaScript ran).
-// Runs INSIDE the shop's page via chrome.scripting.executeScript, so it must be fully self-contained:
-// no imports, no references to anything outside this function.
+// Reads product data from a page. Two ways it runs:
+// - inside a shop tab (chrome.scripting.executeScript), on the page as the browser shows it: doc and pageUrl are that page's;
+// - in background/reader.html, on a page downloaded without a tab: doc is the parsed HTML, pageUrl its address.
+// It must stay fully self-contained (no imports, nothing from outside this function) for the first way.
 // Order: schema.org JSON-LD → meta tags → microdata → a price element the user picked.
 
-export function extractProduct(pickedSelector) {
+export function extractProduct(pickedSelector, doc = document, pageUrl = location.href) {
+  const page = new URL(pageUrl);
   const out = {
-    finalUrl: location.href, title: null, description: null, brand: null, sku: null, price: null, currency: null, originalPrice: null,
+    finalUrl: pageUrl, title: null, description: null, brand: null, sku: null, price: null, currency: null, originalPrice: null,
     availability: null, image: null, source: null, isProduct: false, blocked: false,
   };
 
@@ -43,12 +45,12 @@ export function extractProduct(pickedSelector) {
   const currencyFromText = (t) => (/€|eur/i.test(t) ? 'EUR' : /£|gbp/i.test(t) ? 'GBP' : /\$|usd/i.test(t) ? 'USD' : null);
   const isStrike = (s) => /strikethrough|listprice|msrp|srp/i.test(String((s && s.priceType) || ''));
   const imageUrl = (img) => (!img ? null : typeof img === 'string' ? img : Array.isArray(img) ? imageUrl(img[0]) : str(img.url || img.contentUrl));
-  const sameUrl = (a) => { try { return new URL(a, location.href).href === location.href; } catch { return false; } };
-  const samePath = (a) => { try { const u = new URL(a, location.href); return u.hostname === location.hostname && u.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''); } catch { return false; } };
+  const sameUrl = (a) => { try { return new URL(a, pageUrl).href === pageUrl; } catch { return false; } };
+  const samePath = (a) => { try { const u = new URL(a, pageUrl); return u.hostname === page.hostname && u.pathname.replace(/\/$/, '') === page.pathname.replace(/\/$/, ''); } catch { return false; } };
 
   // ---------- bot walls (a real browser rarely sees them, but they happen) ----------
-  const head = `${document.title} ${(document.body && document.body.innerText || '').slice(0, 400)}`;
-  if (/access denied|just a moment|attention required|are you a robot|ben je een robot|verify you are human|captcha|client challenge/i.test(head) && !document.querySelector('script[type="application/ld+json"]')) {
+  const head = `${doc.title} ${(doc.body && doc.body.innerText || '').slice(0, 400)}`;
+  if (/access denied|just a moment|attention required|are you a robot|ben je een robot|verify you are human|captcha|client challenge/i.test(head) && !doc.querySelector('script[type="application/ld+json"]')) {
     out.blocked = true;
   }
 
@@ -82,7 +84,7 @@ export function extractProduct(pickedSelector) {
     if (hasType(node, 'Product') || hasType(node, 'ItemList') || hasType(node, 'OfferCatalog') || hasType(node, 'SearchResultsPage')) return;
     Object.values(node).forEach((v) => { if (v && typeof v === 'object') walk(v, depth + 1); });
   };
-  document.querySelectorAll('script[type="application/ld+json"]').forEach((s) => {
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach((s) => {
     try { walk(JSON.parse(s.textContent), 0); } catch { try { walk(JSON.parse(s.textContent.replace(/[\u0000-\u001f]+/g, ' ')), 0); } catch { /* broken block */ } }
   });
   const parsed = products.map((p) => {
@@ -104,7 +106,7 @@ export function extractProduct(pickedSelector) {
   }
 
   // ---------- 2. meta tags ----------
-  const meta = (k) => { const m = document.querySelector(`meta[property="${k}"], meta[name="${k}"]`); return m ? m.getAttribute('content') : null; };
+  const meta = (k) => { const m = doc.querySelector(`meta[property="${k}"], meta[name="${k}"]`); return m ? m.getAttribute('content') : null; };
   const productName = out.title; // the shop's own product name (JSON-LD): never trimmed
   out.title = out.title || meta('og:title') || meta('twitter:title');
   out.image = out.image || meta('og:image') || meta('twitter:image');
@@ -118,12 +120,12 @@ export function extractProduct(pickedSelector) {
 
   // ---------- 3. microdata ----------
   if (out.price === null) {
-    const el = document.querySelector('[itemprop="price"]');
+    const el = doc.querySelector('[itemprop="price"]');
     if (el) {
       const p = el.getAttribute('content') ? parsePrice(el.getAttribute('content')) : firstPrice(el.textContent);
       if (p !== null) {
         out.price = p;
-        const cur = document.querySelector('[itemprop="priceCurrency"]');
+        const cur = doc.querySelector('[itemprop="priceCurrency"]');
         out.currency = out.currency || (cur && (cur.getAttribute('content') || cur.textContent.trim())) || null;
         out.source = 'microdata';
       }
@@ -133,7 +135,7 @@ export function extractProduct(pickedSelector) {
   // ---------- 4. the price element the user picked (works on any page) ----------
   if (pickedSelector) {
     let el = null;
-    try { el = document.querySelector(pickedSelector); } catch { /* invalid selector */ }
+    try { el = doc.querySelector(pickedSelector); } catch { /* invalid selector */ }
     const text = el ? (el.getAttribute('content') || el.textContent || '').trim() : '';
     const p = firstPrice(text);
     if (p !== null) { out.price = p; out.currency = out.currency || currencyFromText(text); out.source = 'picked'; }
@@ -143,10 +145,10 @@ export function extractProduct(pickedSelector) {
   // ---------- finishing ----------
   // Page titles often end in " | Shop" or " - Shop": drop that, but only from page titles, and only at a separator with
   // spaces around it ("Sony WH-1000XM5" stays whole)
-  const title = (out.title || document.title || '').replace(/\s+/g, ' ').trim();
+  const title = (out.title || doc.title || '').replace(/\s+/g, ' ').trim();
   out.title = (productName ? title : title.replace(/\s+[|–—-]\s+[^|–—]{2,40}$/, '')).slice(0, 300) || null;
   if (out.description) out.description = out.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500) || null;
-  try { if (out.image) out.image = new URL(out.image, location.href).href; } catch { out.image = null; }
+  try { if (out.image) out.image = new URL(out.image, pageUrl).href; } catch { out.image = null; }
   if (out.currency) out.currency = String(out.currency).trim().toUpperCase().slice(0, 3);
   if (out.originalPrice !== null && out.price !== null && out.originalPrice <= out.price) out.originalPrice = null;
   return out;

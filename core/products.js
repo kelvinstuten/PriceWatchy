@@ -113,6 +113,15 @@ export function setInList(store, listId, productId, inList) {
   });
 }
 
+/** Lets every product try a check without a window again (see readPage). Returns how many needed one. */
+export function retryWithoutTab(store) {
+  return store.update(({ db }) => {
+    const reset = db.products.filter((p) => p.needsTab);
+    for (const p of reset) Object.assign(p, { needsTab: false, triedWithoutTabAt: null });
+    return reset.length;
+  });
+}
+
 /** The number on the toolbar icon is cleared once the popup or the app is open. */
 export async function markSeen(store) {
   if ((await store.read()).unseen.length) await store.update(({ db }) => { db.unseen = []; });

@@ -5,7 +5,7 @@ Track the prices of products in any webshop. Everything runs and is stored in yo
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
 - **Right-click a page → Track this page with PriceWatchy** does the same without the popup.
 - **No price in the page data?** A bar asks you to click the price once; PriceWatchy remembers that spot.
-- **Checks** run on a schedule (every 3 hours by default) in a minimized window that closes itself. Visiting a tracked product yourself also updates it.
+- **Checks** run on a schedule (every 3 hours by default), invisibly where possible: the page is downloaded with your own browser connection and read without a tab. Only products whose price appears through JavaScript (e.g. Zara, Uniqlo, Nespresso) are checked in a minimized window that closes itself; each product remembers which way works, and one on the window tries without it again once a day (a shop can block a moment). Visiting a tracked product yourself also updates it.
 - **A number on the icon**, like unread mail: products that changed since you last looked. The bell on each product decides what counts: every drop, only at your target price, or off.
 - **Settings**: download a backup, restore one, theme (auto/light/dark), Advanced (check interval, sync between browsers, numbers).
 
@@ -34,7 +34,8 @@ background/     the service worker — the only code that writes storage
   main.js         connects everything to Chrome: messages, alarms, right-click menu, opening the app
   commands.js     what the pages can ask for ({ cmd: 'add', url }, { cmd: 'state' }, …)
   checks.js       price checks and the number on the icon
-  pages.js        opening and reading shop tabs, the price picker, short messages on the page
+  pages.js        reading shop pages (invisibly first, else in a tab), the price picker, short messages on the page
+  reader.html/.js hidden page (chrome.offscreen) that reads a downloaded page with the same reader
   sync.js         runs sync against chrome.storage.sync
 core/           plain logic without chrome.* calls, tested in node
   model.js        what a product is and what a new price read does to it

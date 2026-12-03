@@ -23,7 +23,7 @@ function setup(pages = {}) {
     settingsChanged: async () => {},
     tabs: {
       urlOf: async (tabId) => pages[`tab${tabId}`]?.url,
-      readInNewTab: async (url) => { if (!(url in pages)) throw new Error("Couldn't read the page"); return pages[url]; },
+      read: async (url) => { if (!(url in pages)) throw new Error("Couldn't read the page"); return pages[url]; },
       readTab: async (tabId) => pages[`tab${tabId}`].read,
       startPickerIn: async (tabId, id) => { calls.picker.push(id); },
       pickInNewTab: (url, id) => { calls.picker.push(id); },
@@ -286,4 +286,14 @@ test('restore an older backup after adding and deleting products: exactly the ba
   assert.equal(s.settings.welcomeClosed, true); // this browser's own choices stay
   const added = await run({ cmd: 'add', url: 'https://shop.nl/p/3' }); // new ids don't collide with restored ones
   assert.ok(added.id > Math.max(...s.products.map((p) => p.id)));
+});
+
+test('try without a window again: every product gets a new chance and a check starts', async () => {
+  const { run, store, calls } = setup({ 'https://shop.nl/p/1': { ...page(10), needsTab: true }, 'https://shop.nl/p/2': page(20) });
+  await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  await run({ cmd: 'add', url: 'https://shop.nl/p/2' });
+  assert.deepEqual((await store.read()).products.map((p) => p.needsTab).sort(), [false, true]);
+  assert.equal(await run({ cmd: 'retryWithoutTab' }), 1);
+  assert.deepEqual((await store.read()).products.map((p) => p.needsTab), [false, false]);
+  assert.deepEqual(calls.checked, ['all']);
 });

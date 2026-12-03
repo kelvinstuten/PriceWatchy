@@ -9,14 +9,23 @@ const say = (sel, text) => { $(sel).textContent = text; };
 let note = null; // the outcome of an action here; a refresh doesn't replace it
 
 async function load() {
-  const { products, lists, settings } = await send('state');
+  const { products, lists, settings, checking } = await send('state');
   $('#interval').value = String(settings.interval);
   $('#sync').checked = settings.sync;
   say('#syncStatus', !settings.sync ? 'Off: your products stay in this browser only.'
     : settings.syncError ? `Problem: ${settings.syncError}`
       : settings.lastSyncAt ? `On. Last synced ${dateTime(settings.lastSyncAt)}.` : 'On.');
+  const needWindow = products.filter((p) => p.needsTab).length;
+  say('#windowStatus', !products.length ? '' : checking ? 'Checking now…' : needWindow
+    ? `${needWindow} of ${products.length} product${products.length === 1 ? '' : 's'} need${needWindow === 1 ? 's' : ''} the window right now. ${needWindow === 1 ? 'It tries' : 'They try'} without it again once a day.`
+    : `All ${products.length} product${products.length === 1 ? ' is' : 's are'} checked without a window.`);
+  $('#retryRow').hidden = !needWindow || checking;
   say('#backupStatus', note ?? (settings.lastBackupAt ? `Last backup: ${dateTime(settings.lastBackupAt)}.` : 'No backup yet. Your products only live in this browser.'));
-  const stats = [['Products', products.length], ['Lists', lists.length], ['With issues', products.filter((p) => p.error).length], ['Price drops now', products.filter((p) => p.previousPrice !== null && p.price < p.previousPrice).length]];
+  const stats = [
+    ['Products', products.length], ['Lists', lists.length],
+    ['Checked without a window', products.filter((p) => !p.needsTab).length], ['Need a window', products.filter((p) => p.needsTab).length],
+    ['With issues', products.filter((p) => p.error).length], ['Price drops now', products.filter((p) => p.previousPrice !== null && p.price < p.previousPrice).length],
+  ];
   $('#stats').replaceChildren(...stats.map(([k, v]) => {
     const box = Object.assign(document.createElement('div'), { className: 'metric' });
     box.append(Object.assign(document.createElement('div'), { className: 'k', textContent: k }), Object.assign(document.createElement('div'), { className: 'v', textContent: v }));
@@ -32,6 +41,13 @@ $('#interval').addEventListener('change', async (e) => {
 $('#sync').addEventListener('change', async (e) => {
   try { await send('settings', { sync: e.target.checked }); }
   catch (err) { say('#syncStatus', err.message); }
+});
+
+$('#retry').addEventListener('click', async () => {
+  try {
+    await send('retryWithoutTab');
+    say('#windowStatus', 'Checking every product again, without a window where possible…');
+  } catch (err) { say('#windowStatus', err.message); }
 });
 
 $('#backup').addEventListener('click', async () => {

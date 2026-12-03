@@ -117,7 +117,7 @@ function fromVersion1({ db, histories }) {
     price: p.price ?? null, originalPrice: p.original_price ?? null, availability: p.availability ?? null,
     startPrice: p.initial_price ?? null, lowestPrice: p.lowest_price ?? null, previousPrice: p.prev_price ?? null,
     addedAt: p.created_at, checkedAt: p.last_checked_at ?? null, changedAt: p.last_change_at ?? null, error: p.last_error ?? null,
-    targetPrice: p.target_price ?? null, notify: !!p.notify_enabled, listIds: p.list_ids ?? [], selector: p.selector ?? null,
+    targetPrice: p.target_price ?? null, notify: !!p.notify_enabled, listIds: p.list_ids ?? [], selector: p.selector ?? null, needsTab: false, triedWithoutTabAt: null,
   }));
   const rows = (list) => (Array.isArray(list) ? list : []).map((r) => ({ at: r.at, price: r.price, originalPrice: r.original_price ?? null, availability: r.availability ?? null }));
   const { interval, sync, syncError, lastSyncAt, lastBackupAt } = { ...DEFAULT_SETTINGS, ...db.settings };

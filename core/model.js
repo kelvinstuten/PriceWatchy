@@ -40,6 +40,8 @@ export function newProduct(id, url, r, now) {
     startPrice: r.price ?? null, lowestPrice: r.price ?? null, previousPrice: null,
     addedAt: iso(now), checkedAt: iso(now), changedAt: null, error: r.price === null ? noPriceError(false) : null,
     targetPrice: null, notify: true, listIds: [], selector: null,
+    needsTab: r.needsTab ?? false, // the price only shows in a real page (see background/pages.js readPage)
+    triedWithoutTabAt: r.triedWithoutTabAt ?? null,
   };
 }
 
@@ -65,6 +67,8 @@ export function applyRead(p, lastRow, r, now) {
     previousPrice: priceChanged ? p.price : p.previousPrice,
     changedAt: priceChanged ? t : p.changedAt,
     checkedAt: t, error: hasPrice ? null : noPriceError(!!p.selector),
+    needsTab: hasPrice && typeof r.needsTab === 'boolean' ? r.needsTab : (p.needsTab ?? false),
+    triedWithoutTabAt: r.triedWithoutTabAt ?? p.triedWithoutTabAt ?? null,
   };
   const row = hasPrice && (!lastRow || lastRow.price !== r.price || lastRow.originalPrice !== (r.originalPrice ?? null) || (r.availability && lastRow.availability !== r.availability))
     ? { at: t, price: r.price, originalPrice: r.originalPrice ?? null, availability: r.availability ?? null }

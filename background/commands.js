@@ -2,13 +2,13 @@
 // No chrome.* calls here (tabs, checks and opening the app are passed in), so it runs in tests too.
 import {
   UserError, addProduct, closeMessage, createList, deleteList, deleteProduct, exportBackup, importBackup, markSeen, renameList,
-  setInList, setNotify, setSettings,
+  retryWithoutTab, setInList, setNotify, setSettings,
 } from '../core/products.js';
 import { cleanUrl } from '../core/model.js';
 
 /**
  * deps: store, checks ({ check(ids), checkAll(), isChecking() }), openApp(), settingsChanged(settings),
- * tabs: { urlOf(tabId), readInNewTab(url), readTab(tabId), startPickerIn(tabId, productId), pickInNewTab(url, productId) }
+ * tabs: { urlOf(tabId), read(url), readTab(tabId), startPickerIn(tabId, productId), pickInNewTab(url, productId) }
  */
 export function createCommands({ store, checks, tabs, openApp, settingsChanged }) {
   const id = (v) => {
@@ -25,9 +25,9 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
     },
     history: async ({ productId }) => store.history(id(productId)),
 
-    /** A pasted link: opened and read in a background tab. Without a price, the product opens with the picker. */
+    /** A pasted link: read invisibly, or in a background tab if needed. Without a price, the product opens with the picker. */
     async add({ url, listId = null }) {
-      const product = await addProduct(store, { url, listId: listId === null ? null : id(listId), read: tabs.readInNewTab });
+      const product = await addProduct(store, { url, listId: listId === null ? null : id(listId), read: tabs.read });
       if (!product.addedToList && product.price === null) tabs.pickInNewTab(product.url, product.id);
       return product;
     },
@@ -53,6 +53,12 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
       return { queued: false };
     },
     checkAll: () => { checks.checkAll().catch(() => {}); }, // runs on in the background
+    /** "Try without a window again": every product gets a new chance, checked right away. */
+    async retryWithoutTab() {
+      const count = await retryWithoutTab(store);
+      checks.checkAll().catch(() => {});
+      return count;
+    },
     setNotify: ({ productId, notify, targetPrice }) => setNotify(store, id(productId), { notify, targetPrice }),
     delete: ({ productId }) => deleteProduct(store, id(productId)),
     createList: ({ name }) => createList(store, name),

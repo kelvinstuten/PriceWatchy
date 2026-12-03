@@ -1,11 +1,14 @@
 // Price checks (one product, all, or the scheduled ones that are due) and the number on the toolbar icon.
 import { saveError, saveRead } from '../core/products.js';
-import { errText, ownTabs, readTab, sleep, waitForLoad } from './pages.js';
+import { errText, loadInTab, ownTabs, readPage, readTab, sleep } from './pages.js';
 
 export function createChecks(store) {
   let queue = Promise.resolve();
 
-  /** Checks products one by one in a single minimized window, which is closed afterwards. One batch at a time. */
+  /**
+   * Checks products one by one, invisibly where possible (see readPage). Products that need a real page share one
+   * minimized window, opened only when the first of them comes up and closed afterwards. One batch at a time.
+   */
   function check(ids) {
     const run = queue.then(async () => {
       await chrome.storage.session.set({ checking: true }); // the pages show "checking now…"
@@ -15,15 +18,14 @@ export function createChecks(store) {
           const p = (await store.read()).products.find((x) => x.id === id);
           if (!p) continue;
           try {
-            if (!win) {
-              win = await chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false });
-              ownTabs.add(win.tabs[0].id);
-            }
-            const tabId = win.tabs[0].id;
-            const loaded = waitForLoad(tabId);
-            await chrome.tabs.update(tabId, { url: p.url, muted: true });
-            await loaded;
-            await saveRead(store, id, await readTab(tabId, p.selector));
+            await saveRead(store, id, await readPage(p, async () => {
+              if (!win) {
+                win = await chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false });
+                ownTabs.add(win.tabs[0].id);
+              }
+              await loadInTab(win.tabs[0].id, p.url);
+              return readTab(win.tabs[0].id, p.selector);
+            }));
           } catch (e) {
             await saveError(store, id, errText(e));
             if (/No (window|tab)|tab was closed/i.test(errText(e))) win = null; // closed by the user: open a new one
