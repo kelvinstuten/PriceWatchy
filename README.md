@@ -1,5 +1,7 @@
 # PriceWatchy browser extension
 
+![PriceWatchy](store/promo-marquee-1400x560.png)
+
 Track the prices of products in any webshop. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
 
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
@@ -10,6 +12,18 @@ Track the prices of products in any webshop. Everything runs and is stored in yo
 - **Settings**: download a backup, restore one, theme (auto/light/dark), Advanced (check interval, sync between browsers, numbers).
 
 Because your own browser opens the shop pages, shops that block servers (Albert Heijn, Zalando, Kruidvat, Action) work, and so do prices that only appear through JavaScript (Zara, Uniqlo, Nespresso).
+
+## Screenshots
+
+<p>
+  <img src="store/screenshot-1-popup.png" width="49%" alt="The popup: track the page you're on">
+  <img src="store/screenshot-2-history.png" width="49%" alt="Price history since you added a product">
+  <img src="store/screenshot-3-target.png" width="49%" alt="Target price and the number on the icon, dark theme">
+  <img src="store/screenshot-4-lists.png" width="49%" alt="Lists and what you save">
+  <img src="store/screenshot-5-privacy.png" width="49%" alt="Private by design: the Advanced page">
+</p>
+
+The images in `store/` are the Chrome Web Store graphics; the listing texts are in [STORE.md](STORE.md), the privacy policy in [PRIVACY.md](PRIVACY.md).
 
 ## Install (developer mode)
 
@@ -56,6 +70,7 @@ ui/             the pages
   advanced.html/.js
   app.css
 test/           node --test test/*.test.js
+store/          Chrome Web Store graphics (not in the zip); texts in STORE.md, privacy policy in PRIVACY.md
 ```
 
 How it fits together: the pages never touch storage. They send a command (`send('add', { url })`), the background does it, and `chrome.storage.onChanged` makes every open page redraw — so the popup, the full app and the Advanced page always agree.
