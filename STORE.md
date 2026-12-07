@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>.zip`, made with `./build.sh` (see "Release a new version" in the README).
+Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>.zip` (the extension files only: manifest.json, background/, content/, core/, icons/, ui/).
 
 ## Store listing
 
@@ -41,7 +41,7 @@ Works in Chrome, Brave, Edge and other Chromium-based browsers.
 ```
 
 **Graphics:**
-- Store icon: `store/store-icon-128.png`
+- Store icon: `icons/icon-128.png`
 - Screenshots (1280×800): `store/screenshot-1-popup.png`, `store/screenshot-2-history.png`, `store/screenshot-3-target.png`, `store/screenshot-4-lists.png`, `store/screenshot-5-privacy.png`
 - Small promo tile (440×280): `store/promo-small-440x280.png`
 - Marquee promo tile (1400×560): `store/promo-marquee-1400x560.png`
