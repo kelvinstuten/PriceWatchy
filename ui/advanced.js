@@ -24,7 +24,7 @@ async function load() {
   const stats = [
     ['Products', products.length], ['Lists', lists.length],
     ['Checked without a window', products.filter((p) => !p.needsTab).length], ['Need a window', products.filter((p) => p.needsTab).length],
-    ['With issues', products.filter((p) => p.error).length], ['Price drops now', products.filter((p) => p.previousPrice !== null && p.price < p.previousPrice).length],
+    ['With issues', products.filter((p) => p.error).length], ['Cheaper than when added', products.filter((p) => p.startPrice !== null && p.price !== null && p.price < p.startPrice).length],
   ];
   $('#stats').replaceChildren(...stats.map(([k, v]) => {
     const box = Object.assign(document.createElement('div'), { className: 'metric' });

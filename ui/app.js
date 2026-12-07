@@ -51,7 +51,7 @@ function busy() {
 const activeList = () => (currentList === 'all' ? null : data.lists.find((l) => l.id === currentList) ?? null);
 const inList = (p, listId) => p.listIds.includes(listId);
 const notifyMode = (p) => (!p.notify ? 'off' : p.targetPrice !== null ? 'target' : 'all');
-const isDrop = (p) => p.previousPrice !== null && p.price !== null && p.price < p.previousPrice;
+const isDrop = (p) => p.startPrice !== null && p.price !== null && p.price < p.startPrice; // cheaper than when added
 const onSale = (p) => p.originalPrice !== null && p.price !== null && p.originalPrice > p.price;
 
 function matchesFilter(p) {
@@ -242,10 +242,13 @@ function cardHtml(p) {
 }
 
 function changeBadge(p) {
-  if (p.previousPrice === null || p.price === null || p.previousPrice === p.price) return '';
-  const diff = p.price - p.previousPrice;
-  const pct = (diff / p.previousPrice) * 100;
-  return `<span class="badge ${diff < 0 ? 'down' : 'up'}" title="Was ${esc(money(p.previousPrice, p.currency))} · changed ${esc(dateTime(p.changedAt))}">${diff < 0 ? '▼' : '▲'} ${esc(money(Math.abs(diff), p.currency))} (${pct > 0 ? '+' : ''}${pct.toFixed(1)}%)</span>`;
+  // Since the product was added; hovering also shows the most recent change
+  if (p.startPrice === null || p.price === null || p.startPrice === p.price) return '';
+  const diff = p.price - p.startPrice;
+  const pct = (diff / p.startPrice) * 100;
+  const last = p.previousPrice !== null && p.changedAt ? ` · last change ${dateTime(p.changedAt)}, from ${money(p.previousPrice, p.currency)}` : '';
+  const title = `Since you added it ${dayLabel(p.addedAt)}: ${money(p.startPrice, p.currency)} → ${money(p.price, p.currency)}${last}`;
+  return `<span class="badge ${diff < 0 ? 'down' : 'up'}" title="${esc(title)}">${diff < 0 ? '▼' : '▲'} ${esc(money(Math.abs(diff), p.currency))} (${pct > 0 ? '+' : ''}${pct.toFixed(1)}%)</span>`;
 }
 
 function targetBadge(p) {
