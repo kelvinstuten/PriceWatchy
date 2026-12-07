@@ -71,6 +71,7 @@ ui/             the pages
   app.css
 test/           node --test test/*.test.js
 store/          Chrome Web Store graphics (not in the zip); texts in STORE.md, privacy policy in PRIVACY.md
+build.sh        makes the store zip in dist/ (not in Git)
 ```
 
 How it fits together: the pages never touch storage. They send a command (`send('add', { url })`), the background does it, and `chrome.storage.onChanged` makes every open page redraw — so the popup, the full app and the Advanced page always agree.
@@ -82,3 +83,12 @@ node --test test/*.test.js
 ```
 
 They cover every command the pages send, checks and the icon count, backup and restore, sync between two simulated browsers (deletes, edits on both sides, a failed push), and converting data from extension 0.3.
+
+## Release a new version
+
+1. Raise `version` in `manifest.json`, commit and push.
+2. `./build.sh` makes `dist/PriceWatchy-<version>.zip` from the committed extension files (no tests, README or store images). It refuses to run with uncommitted changes in them, so the zip always matches Git.
+3. Upload the zip in the Chrome Web Store Developer Dashboard (texts in [STORE.md](STORE.md)).
+4. Tag what you submitted: `git tag v<version>` and `git push origin v<version>`.
+
+`dist/` is not in Git: `./build.sh v1.1.0` rebuilds the zip of any tagged version.

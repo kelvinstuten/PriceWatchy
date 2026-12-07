@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>.zip` (built from the extension files only).
+Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>.zip`, made with `./build.sh` (see "Release a new version" in the README).
 
 ## Store listing
 
