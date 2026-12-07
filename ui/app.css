@@ -32,6 +32,7 @@
 
 /* ----- Page ----- */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* hidden always wins, also over rules like .buttons { display: flex } */
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
 header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
