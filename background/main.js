@@ -8,7 +8,7 @@ import { saveRead } from '../core/products.js';
 import { createStore } from '../core/store.js';
 import { createChecks, showCount } from './checks.js';
 import { createCommands, errorMessage } from './commands.js';
-import { ownTabs, pickInNewTab, readInNewTab, readPage, readTab, startPickerIn, toast } from './pages.js';
+import { ownTabs, pickInNewTab, readInHiddenWindow, readPage, readTab, startPickerIn, toast } from './pages.js';
 import { createSync } from './sync.js';
 
 const ALARM = 'pricewatchy-check';
@@ -24,7 +24,7 @@ const run = createCommands({
   settingsChanged: (settings) => { scheduleChecks(); if (settings.sync) sync.syncNow(); },
   tabs: {
     urlOf: async (tabId) => (await chrome.tabs.get(tabId)).url,
-    read: (url) => readPage({ url }, () => readInNewTab(url)),
+    read: (url) => readPage({ url }, () => readInHiddenWindow(url)),
     readTab: (tabId) => readTab(tabId, null, 2),
     startPickerIn,
     pickInNewTab,

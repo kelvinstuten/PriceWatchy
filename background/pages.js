@@ -106,16 +106,34 @@ export async function readPage({ url, selector = null, needsTab = false, triedWi
 
 // ---------- In a tab ----------
 
-/** Opens a URL in a background tab, reads it and closes the tab (adding a pasted link in the app). */
-export async function readInNewTab(url) {
-  const tab = await chrome.tabs.create({ url, active: false });
-  ownTabs.add(tab.id);
+/**
+ * A minimized window for reading pages out of sight. Another extension may put its tab in a tab group, or even move
+ * it to the user's window, so closing first ungroups the tab (the group is deleted instead of kept as a saved group)
+ * and closes the tab itself, wherever it is now, before the window.
+ */
+export async function openHiddenWindow(url = 'about:blank') {
+  const win = await chrome.windows.create({ url, state: 'minimized', focused: false });
+  const tabId = win.tabs[0].id;
+  ownTabs.add(tabId);
+  return {
+    tabId,
+    async close() {
+      ownTabs.delete(tabId);
+      await chrome.tabs.ungroup(tabId).catch(() => {});
+      await chrome.tabs.remove(tabId).catch(() => {});
+      await chrome.windows.remove(win.id).catch(() => {}); // already gone once its last tab closed
+    },
+  };
+}
+
+/** Opens a URL in a hidden window, reads it and closes the window (adding a pasted link in the app). */
+export async function readInHiddenWindow(url) {
+  const win = await openHiddenWindow(url);
   try {
-    await waitForLoad(tab.id, { alreadyLoaded: true });
-    return await readTab(tab.id);
+    await waitForLoad(win.tabId, { alreadyLoaded: true });
+    return await readTab(win.tabId);
   } finally {
-    ownTabs.delete(tab.id);
-    chrome.tabs.remove(tab.id).catch(() => {});
+    await win.close();
   }
 }
 

@@ -1,6 +1,6 @@
 // Price checks (one product, all, or the scheduled ones that are due) and the number on the toolbar icon.
 import { saveError, saveRead } from '../core/products.js';
-import { errText, loadInTab, ownTabs, readPage, readTab, sleep } from './pages.js';
+import { errText, loadInTab, openHiddenWindow, readPage, readTab, sleep } from './pages.js';
 
 export function createChecks(store) {
   let queue = Promise.resolve();
@@ -19,24 +19,18 @@ export function createChecks(store) {
           if (!p) continue;
           try {
             await saveRead(store, id, await readPage(p, async () => {
-              if (!win) {
-                win = await chrome.windows.create({ url: 'about:blank', state: 'minimized', focused: false });
-                ownTabs.add(win.tabs[0].id);
-              }
-              await loadInTab(win.tabs[0].id, p.url);
-              return readTab(win.tabs[0].id, p.selector);
+              win ??= await openHiddenWindow();
+              await loadInTab(win.tabId, p.url);
+              return readTab(win.tabId, p.selector);
             }));
           } catch (e) {
             await saveError(store, id, errText(e));
-            if (/No (window|tab)|tab was closed/i.test(errText(e))) win = null; // closed by the user: open a new one
+            if (/No (window|tab)|tab was closed/i.test(errText(e))) { await win?.close(); win = null; } // closed by the user: open a new one
           }
           if (ids.length > 1) await sleep(1500 + Math.random() * 2000); // be gentle on shops
         }
       } finally {
-        if (win) {
-          ownTabs.delete(win.tabs[0].id);
-          chrome.windows.remove(win.id).catch(() => {});
-        }
+        await win?.close();
         await store.update(({ db }) => { db.lastCheckAt = new Date().toISOString(); });
         await chrome.storage.session.set({ checking: false });
       }
