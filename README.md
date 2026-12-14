@@ -4,6 +4,8 @@
 
 Stop checking the same product page every day. PriceWatchy watches the price for you, in any online store, and shows you when it drops. It runs in your own browser: no account, no server, no tracking. Works in Chrome, Edge and Brave.
 
+<a href="https://chromewebstore.google.com/detail/pricewatchy/fhpepjgenabajhnfbcbpffohmfhjejkc"><img src="store/chrome-web-store-badge.png" width="280" alt="Available in the Chrome Web Store"></a>
+
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
 - **Right-click a page → Track this page with PriceWatchy** does the same without the popup.
 - **No price in the page data?** A bar asks you to click the price once; PriceWatchy remembers that spot.
@@ -25,13 +27,20 @@ Because your own browser opens the shop pages, shops that block servers (Albert 
 
 The images in `store/` are the Chrome Web Store graphics; the listing texts are in [STORE.md](STORE.md), the privacy policy in [PRIVACY.md](PRIVACY.md).
 
-## Install (developer mode)
+## Install
+
+Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pricewatchy/fhpepjgenabajhnfbcbpffohmfhjejkc). It works in Chrome, Edge, Brave and other Chromium browsers. Pin the coral tag icon to the toolbar.
+
+It asks to "read and change data on all websites": it needs that to open and read the shop pages you add.
+
+<details>
+<summary>Install from source (developer mode)</summary>
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. **Load unpacked** → choose this folder.
 3. Pin the coral tag icon to the toolbar.
 
-It asks to "read and change data on all websites": it needs that to open and read the shop pages you add.
+</details>
 
 ## Your data
 
@@ -70,7 +79,7 @@ ui/             the pages
   advanced.html/.js
   app.css
 test/           node --test test/*.test.js
-store/          Chrome Web Store graphics (not in the zip); texts in STORE.md, privacy policy in PRIVACY.md
+store/          Chrome Web Store graphics and the README badge (not in the zip); texts in STORE.md, privacy policy in PRIVACY.md
 LICENSE         source-available, all rights reserved; contributions through pull requests
 ```
 
