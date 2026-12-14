@@ -2,7 +2,7 @@
 
 ![PriceWatchy](store/promo-marquee-1400x560.png)
 
-Track the prices of products in any webshop. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
+Stop checking the same product page every day. PriceWatchy watches the price for you, in any online store, and shows you when it drops. It runs in your own browser: no account, no server, no tracking. Works in Chrome, Edge and Brave.
 
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
 - **Right-click a page → Track this page with PriceWatchy** does the same without the popup.

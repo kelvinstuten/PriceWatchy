@@ -4,9 +4,9 @@ Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>
 
 ## Store listing
 
-**Title:** PriceWatchy (taken from `manifest.json`)
+**Title:** PriceWatchy – Price tracker for any online store (taken from `manifest.json`; the icon's tooltip stays "PriceWatchy", the extensions menu shows the full name)
 
-**Summary** (from `manifest.json`): Track prices of products in any webshop. Everything stays in your browser: checks run here, no server.
+**Summary** (from `manifest.json`): Price tracker for any online store: see on the icon when a price drops. Runs in your browser. No account, no server, no tracking.
 
 **Category:** Lifestyle → Shopping
 
@@ -15,29 +15,36 @@ Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>
 **Description:**
 
 ```
-PriceWatchy keeps an eye on the prices of products you want, in any webshop, and tells you when they change.
+Stop checking the same product page every day. PriceWatchy watches the price for you, in any online store, and shows you when it drops.
 
-HOW IT WORKS
-• Open a product page and click Track this page (or right-click the page)
-• PriceWatchy checks the price on a schedule, every 3 hours by default
-• A number on the icon shows which products changed since you last looked
+WHAT YOU GET
+• Track any product in any online store with one click, or right-click the page
+• See on the icon which prices changed, like unread mail
+• Set a target price and only get notified when it's reached
+• See how much cheaper something is than when you added it, with a price history chart
+• Make lists, like gifts or a new kitchen, and see what you save in total
 
-FEATURES
-• Works in any webshop: the price is read from the page itself
-• No price found? Click the price once and PriceWatchy remembers that spot
-• Price history with a chart, and the difference since you added a product
-• Target prices: count every drop, only at your price, or nothing, per product
-• Lists, with totals of what you save
-• Checks run invisibly where possible; pages that need it open in a minimized window that closes itself
-• Visiting a tracked product yourself also updates its price
-• Light and dark theme
-• Backup and restore with a file
-• Optional sync between your own browsers through your browser account
+WORKS WHERE OTHERS DON'T
+Your own browser checks the prices, so it also works in shops that block price-tracking websites, and with prices that only appear once the page has loaded.
 
-PRIVACY
-No account and no server. Your products, prices and settings stay in your own browser. Your browser reads the shop pages you chose to track, just like when you visit them yourself. PriceWatchy doesn't collect, sell or send any data.
+PRIVATE BY DESIGN
+No account, no server, no tracking. Your products and prices stay in your own browser. Back them up to a file, or sync them between your own computers with your browser account.
 
+Browser tools that run locally. No account. No server. No tracking.
 Works in Chrome, Brave, Edge and other Chromium-based browsers.
+```
+
+**Your story** (not in the description yet): once you have it, add this section after the first paragraph, in your own words, two sentences:
+
+```
+WHY I BUILT IT
+…
+```
+
+**Developer profile** (Account → Publisher, not part of this listing):
+
+```
+I build small browser tools that run locally. No account. No server. No tracking.
 ```
 
 **Graphics:**
