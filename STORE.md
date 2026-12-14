@@ -4,9 +4,9 @@ Copy-paste texts for the Developer Dashboard. Upload `dist/PriceWatchy-<version>
 
 ## Store listing
 
-**Title:** PriceWatchy – Price tracker for any online store (taken from `manifest.json`; the icon's tooltip stays "PriceWatchy", the extensions menu shows the full name)
+**Title:** PriceWatchy – Price tracker for any online store (taken from `manifest.json`)
 
-**Summary** (from `manifest.json`): Price tracker for any online store: see on the icon when a price drops. Runs in your browser. No account, no server, no tracking.
+**Summary** (from `manifest.json`, max 132 characters): Price tracker for any online store: see on the icon when a price drops. Runs in your browser. No account, no server, no tracking.
 
 **Category:** Lifestyle → Shopping
 
@@ -27,29 +27,15 @@ WHAT YOU GET
 WORKS WHERE OTHERS DON'T
 Your own browser checks the prices, so it also works in shops that block price-tracking websites, and with prices that only appear once the page has loaded.
 
-PRIVATE BY DESIGN
-No account, no server, no tracking. Your products and prices stay in your own browser. Back them up to a file, or sync them between your own computers with your browser account.
+LOCAL BY DESIGN
+No account. No server. No tracking. Your products and prices stay in your own browser, and nothing is sent to the developer. Back them up to a file, or sync them between your own computers with your browser account.
 
-Browser tools that run locally. No account. No server. No tracking.
 Works in Chrome, Brave, Edge and other Chromium-based browsers.
-```
-
-**Your story** (not in the description yet): once you have it, add this section after the first paragraph, in your own words, two sentences:
-
-```
-WHY I BUILT IT
-…
-```
-
-**Developer profile** (Account → Publisher, not part of this listing):
-
-```
-I build small browser tools that run locally. No account. No server. No tracking.
 ```
 
 **Graphics:**
 - Store icon: `icons/icon-128.png`
-- Screenshots (1280×800): `store/screenshot-1-popup.png`, `store/screenshot-2-history.png`, `store/screenshot-3-target.png`, `store/screenshot-4-lists.png`, `store/screenshot-5-privacy.png`
+- Screenshots (1280×800), in this order: `store/screenshot-1-popup.png`, `store/screenshot-2-history.png`, `store/screenshot-3-target.png`, `store/screenshot-4-lists.png`, `store/screenshot-5-privacy.png`
 - Small promo tile (440×280): `store/promo-small-440x280.png`
 - Marquee promo tile (1400×560): `store/promo-marquee-1400x560.png`
 

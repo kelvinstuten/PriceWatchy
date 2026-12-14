@@ -71,6 +71,7 @@ ui/             the pages
   app.css
 test/           node --test test/*.test.js
 store/          Chrome Web Store graphics (not in the zip); texts in STORE.md, privacy policy in PRIVACY.md
+LICENSE         source-available, all rights reserved; contributions through pull requests
 ```
 
 How it fits together: the pages never touch storage. They send a command (`send('add', { url })`), the background does it, and `chrome.storage.onChanged` makes every open page redraw — so the popup, the full app and the Advanced page always agree.
@@ -82,3 +83,7 @@ node --test test/*.test.js
 ```
 
 They cover every command the pages send, checks and the icon count, backup and restore, sync between two simulated browsers (deletes, edits on both sides, a failed push), and converting data from extension 0.3.
+
+## License
+
+Source-available, all rights reserved. You can use PriceWatchy and contribute through pull requests; you can't reuse or redistribute its code. See [LICENSE](LICENSE).

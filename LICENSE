@@ -1,0 +1,32 @@
+Copyright (c) 2026 Kelvin Stuten. All rights reserved.
+
+This software is source-available, not open source.
+
+You may:
+- view the source code;
+- install and use the software yourself, also at work;
+- change it for your own local use;
+- fork this repository on GitHub and open pull requests, only to
+  propose changes to this project.
+
+You may not, without prior written permission from the copyright holder:
+- redistribute, republish, sublicense or sell the software or a
+  modified version of it, whether for free or paid;
+- use the software, or any part of its code, in another project
+  or product.
+
+Contributions: by submitting a pull request or other contribution, you
+agree that the copyright holder may use, change, publish and license
+your contribution as part of this software, without restriction and
+without payment.
+
+Third-party files keep their own license: the Barlow Condensed font in
+ui/fonts/ is licensed under the SIL Open Font License (ui/fonts/OFL.txt).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ARISING IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
