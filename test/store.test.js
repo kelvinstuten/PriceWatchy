@@ -64,13 +64,18 @@ test('sync items are the same as 0.3 wrote, so browsers already syncing stay in 
 });
 
 test('a crafted or broken backup is refused; id counters never fall behind', async () => {
-  const good = { format: 'pricewatchy-backup', version: 2, exportedAt: 'x', histories: {}, db: { nextId: 1, nextListId: 1, lists: [{ id: 3, name: 'A' }], products: [{ id: 7, url: 'https://shop.nl/p', listIds: [3], price: 5, targetPrice: null }] } };
+  const good = { format: 'pricewatchy-backup', version: 2, exportedAt: 'x', histories: {}, db: { nextId: 1, nextListId: 1, lists: [{ id: 3, name: 'A' }], products: [{ id: 7, url: 'https://shop.nl/p', listIds: [3], price: 5, targetPrice: null, addedAt: '2026-12-01T10:00:00.000Z' }] } };
   const store = createStore(memoryKv());
   for (const bad of [
     { ...good, db: { ...good.db, lists: [{ id: '"><img src=x onerror=alert(1)>', name: 'A' }] } },
     { ...good, db: { ...good.db, products: [{ ...good.db.products[0], targetPrice: 'cheap' }] } },
     { ...good, db: { ...good.db, products: [good.db.products[0], good.db.products[0]] } },
     { ...good, db: { ...good.db, products: [{ ...good.db.products[0], url: 'javascript:alert(1)' }] } },
+    { ...good, db: { ...good.db, lists: { length: '<b>text</b>' } } },
+    { ...good, db: { ...good.db, products: [{ ...good.db.products[0], title: { a: 1 } }] } },
+    { ...good, db: { ...good.db, products: [{ ...good.db.products[0], addedAt: 'yesterday' }] } },
+    { ...good, histories: { 7: [null] } },
+    { ...good, histories: { 7: [{ at: '2026-12-01T10:00:00.000Z', price: 'cheap' }] } },
   ]) await assert.rejects(importBackup(store, bad), /isn't a PriceWatchy backup/);
   await importBackup(store, good);
   const db = await store.read();

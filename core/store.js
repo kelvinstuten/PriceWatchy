@@ -99,13 +99,19 @@ export function createStore(kv) {
 export function isBackup(b) {
   if (b?.format !== 'pricewatchy-backup' || ![1, VERSION].includes(b.version) || !b.db || b.histories === null || typeof b.histories !== 'object') return false;
   const { products, lists } = b.db;
-  const priceOrNull = (v) => v === null || v === undefined || Number.isFinite(v);
+  const orNull = (ok) => (v) => v === null || v === undefined || ok(v);
+  const priceOrNull = orNull(Number.isFinite), textOrNull = orNull((v) => typeof v === 'string');
+  const isDate = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v)), dateOrNull = orNull(isDate);
+  const isRow = (r) => !!r && isDate(r.at) && [r.price, r.originalPrice ?? r.original_price].every(priceOrNull) && textOrNull(r.availability);
   const uniqueIds = (items) => Array.isArray(items) && items.every((x) => Number.isInteger(x?.id)) && new Set(items.map((x) => x.id)).size === items.length;
   return uniqueIds(products) && uniqueIds(lists)
     && lists.every((l) => typeof l.name === 'string')
     && products.every((p) => typeof p.url === 'string' && /^https?:\/\//.test(p.url) && Array.isArray(p.listIds ?? p.list_ids)
       && (p.listIds ?? p.list_ids).every(Number.isInteger)
-      && [p.price, p.targetPrice ?? p.target_price, p.startPrice ?? p.initial_price, p.lowestPrice ?? p.lowest_price, p.previousPrice ?? p.prev_price].every(priceOrNull));
+      && [p.price, p.targetPrice ?? p.target_price, p.startPrice ?? p.initial_price, p.lowestPrice ?? p.lowest_price, p.previousPrice ?? p.prev_price, p.originalPrice ?? p.original_price].every(priceOrNull)
+      && [p.shop, p.title, p.image, p.description, p.brand, p.sku, p.currency, p.availability, p.selector, p.finalUrl ?? p.final_url, p.error ?? p.last_error].every(textOrNull)
+      && isDate(p.addedAt ?? p.created_at) && [p.checkedAt ?? p.last_checked_at, p.changedAt ?? p.last_change_at].every(dateOrNull)
+      && orNull((rows) => Array.isArray(rows) && rows.every(isRow))(b.histories?.[p.id]));
 }
 
 /** Extension 0.3 stored products with the website's database field names; this converts them (data and backups). */

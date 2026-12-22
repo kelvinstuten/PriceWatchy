@@ -62,3 +62,10 @@ test('a page swapped without loading is not trusted, except in a tab the extensi
     assert.deepEqual([extractProduct(null, true, doc, URL_).stale, extractProduct(null, true, doc, URL_).price], [false, 10]);
   } finally { [globalThis.document, performance.getEntriesByType] = real; }
 });
+
+test('an absurdly long price or description does not slow reading down', () => {
+  const start = performance.now();
+  const r = read(page('Main lamp', [product('Main lamp', ','.repeat(500_000) + '5', { description: '<a'.repeat(500_000) })]));
+  assert.equal(r.price, null);
+  assert.ok(performance.now() - start < 2000);
+});

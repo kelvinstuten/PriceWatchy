@@ -65,7 +65,9 @@ export function startPicker(productId) {
   const firstPrice = (t) => { const m = String(t).match(/\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d{1,2}|,-)?(?!\d)|\d+(?:[.,]\d{1,2})?/); if (!m) return null; const raw = m[0].replace(/[\s\u00a0\u202f]/g, ''); return parsePrice(/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw); };
   // Only small elements count, so clicking a whole product card doesn't pick some random number.
   const priceIn = (el) => { const t = (el.getAttribute('content') || el.textContent || '').trim(); return t.length > 60 ? null : firstPrice(t); };
+  // Only the user's own mouse and keys count: the page itself can also send events (isTrusted is false then)
   const onMove = (e) => {
+    if (!e.isTrusted) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || el === host) return;
     current = el;
@@ -78,7 +80,7 @@ export function startPicker(productId) {
   const ours = (e) => e.composedPath().includes(host); // our own bar (Cancel button)
   const swallow = (e) => { if (ours(e)) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
   const onClick = (e) => {
-    if (ours(e)) return;
+    if (ours(e) || !e.isTrusted) return;
     swallow(e);
     if (!current) return;
     // Prefer the smallest element around the click that holds a price.
@@ -97,7 +99,7 @@ export function startPicker(productId) {
     stop();
     chrome.runtime.sendMessage({ type: 'picked', productId, selector });
   };
-  const onKey = (e) => { if (e.key === 'Escape') { swallow(e); stop(); } };
+  const onKey = (e) => { if (e.isTrusted && e.key === 'Escape') { swallow(e); stop(); } };
   const stop = () => {
     document.removeEventListener('mousemove', onMove, true);
     document.removeEventListener('click', onClick, true);

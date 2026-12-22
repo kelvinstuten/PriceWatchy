@@ -1,4 +1,5 @@
 // The Settings menu: download a backup, restore one, theme, and the Advanced page.
+import { isBackup } from '../core/store.js';
 import { dayLabel, esc } from './format.js';
 
 const icon = (paths) => `<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -46,7 +47,7 @@ export function chooseBackupFile() {
     input.onchange = async () => {
       try {
         const backup = JSON.parse(await input.files[0].text());
-        resolve(backup?.format === 'pricewatchy-backup' && Array.isArray(backup.db?.products) ? { backup, fileName: input.files[0].name } : { invalid: true });
+        resolve(isBackup(backup) ? { backup, fileName: input.files[0].name } : { invalid: true });
       } catch { resolve({ invalid: true }); }
     };
     input.click();

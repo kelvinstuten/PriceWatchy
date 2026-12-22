@@ -23,7 +23,7 @@ export function extractProduct(pickedSelector, freshTab = false, doc = document,
   // 0 is not a price: some shops use it for sold-out products
   const parsePrice = (v) => {
     if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
-    if (typeof v !== 'string') return null;
+    if (typeof v !== 'string' || v.length > 100) return null; // no price is that long, and it would be slow to read
     let s = v.replace(/[^\d.,]/g, '');
     if (!/\d/.test(s)) return null;
     const lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
@@ -181,7 +181,7 @@ export function extractProduct(pickedSelector, freshTab = false, doc = document,
   // spaces around it ("Sony WH-1000XM5" stays whole)
   const title = (out.title || doc.title || '').replace(/\s+/g, ' ').trim();
   out.title = (productName ? title : title.replace(/\s+[|–—-]\s+[^|–—]{2,40}$/, '')).slice(0, 300) || null;
-  if (out.description) out.description = out.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500) || null;
+  if (out.description) out.description = out.description.slice(0, 5000).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500) || null;
   try { if (out.image) out.image = new URL(out.image, pageUrl).href; } catch { out.image = null; }
   if (out.currency) out.currency = currencyFromText(out.currency) || String(out.currency).trim().toUpperCase().slice(0, 3);
   if (out.originalPrice !== null && out.price !== null && out.originalPrice <= out.price) out.originalPrice = null;

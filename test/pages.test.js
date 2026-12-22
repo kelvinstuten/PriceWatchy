@@ -147,3 +147,10 @@ test('rounds do not stack up; a lost connection stops one without marking produc
   const db = await store.read();
   assert.deepEqual([db.products[0].error, db.products[0].price, db.lastCheckAt], [null, 19, lastCheckAt]);
 });
+
+test('a huge page of unclosed tags is still handled quickly', async () => {
+  const { withoutHandlers } = await import('../background/pages.js');
+  const start = performance.now();
+  withoutHandlers('<a'.repeat(1_000_000)); // took minutes before 1.2.1
+  assert.ok(performance.now() - start < 2000);
+});

@@ -69,9 +69,10 @@ async function openReader() {
 /**
  * Removes inline event handlers (onclick="…", onload=…) from a page's HTML. The reader never runs them, but some
  * browsers (Brave) still report each one as a blocked script on the extension's Errors page while parsing.
+ * A tag never runs past the next "<": otherwise a page full of unclosed tags would take minutes.
  */
 export function withoutHandlers(html) {
-  return html.replace(/<[a-z][^>]*>/gi, (tag) => tag.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+  return html.replace(/<[a-z][^<>]*>/gi, (tag) => tag.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
 }
 
 /**
