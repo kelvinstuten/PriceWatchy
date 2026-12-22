@@ -1,5 +1,5 @@
 // Every change to the user's data. Called by the background worker (the only writer) and by the tests.
-import { GONE_ERROR, INTERVALS, MAX_PRODUCTS, applyRead, cleanUrl, firstHistory, isNews, listName, newProduct } from './model.js';
+import { GONE_ERROR, INTERVALS, MAX_PRODUCTS, applyRead, cleanUrl, firstHistory, isNews, isPageOf, listName, newProduct } from './model.js';
 import { isBackup } from './store.js';
 
 /** An error with a message meant for the user. */
@@ -18,17 +18,21 @@ export async function addProduct(store, { url, listId = null, read, allowWithout
   const target = cleanUrl(url) ?? fail('Please enter a valid http(s) URL.');
   const db = await store.read();
   if (listId !== null) findList(db, listId);
-  const existing = db.products.find((p) => p.url === target);
-  if (existing) {
+  const alreadyTracked = async (existing) => {
     if (listId === null) fail('You are already tracking this product.');
     await setInList(store, listId, existing.id, true);
     return { ...existing, addedToList: true };
-  }
+  };
+  const existing = db.products.find((p) => isPageOf(p, target));
+  if (existing) return alreadyTracked(existing);
   if (db.products.length >= MAX_PRODUCTS) fail(`You can track up to ${MAX_PRODUCTS} products.`);
 
   const r = await read(target);
   if (r.blocked) fail(`${new URL(target).hostname.replace(/^www\./, '')} showed a check page instead of the product. Open it once yourself, then try again.`);
   if (r.price === null && !r.isProduct && !allowWithoutPrice) fail('No product with a price found on this page. Is it a product page (not a category or search page)?');
+  const final = cleanUrl(r.finalUrl); // a short or old link may lead to a product you already track
+  const same = final && (await store.read()).products.find((p) => isPageOf(p, final));
+  if (same) return alreadyTracked(same);
 
   return store.update(({ db, setHistory }) => {
     if (db.products.some((p) => p.url === target)) fail('You are already tracking this product.');

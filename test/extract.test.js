@@ -69,3 +69,15 @@ test('an absurdly long price or description does not slow reading down', () => {
   assert.equal(r.price, null);
   assert.ok(performance.now() - start < 2000);
 });
+
+test('prices and currencies the way shops write them', () => {
+  const cases = {
+    '€ 1.299,00': [1299, 'EUR'], '1.299,-': [1299, null], '1 299,00 €': [1299, 'EUR'], '£1,299.00': [1299, 'GBP'], "CHF 1'299.00": [1299, 'CHF'],
+    '2 voor € 5,00': [5, 'EUR'], '-20% € 80,00': [80, 'EUR'], '3-pack €9.99': [9.99, 'EUR'], '128GB € 569,00': [569, 'EUR'], '19,99€ 29,99€': [19.99, 'EUR'],
+    '€19,99€19,99': [19.99, 'EUR'], 'C$ 10': [10, 'CAD'], '10 zł': [10, 'PLN'], '1 299 kr': [1299, null], '129': [129, null], '$ 1,234,567.89': [1234567.89, 'USD'],
+  };
+  for (const [text, want] of Object.entries(cases)) {
+    const r = read(page('Main lamp', [], { picked: { '#p': text } }), '#p');
+    assert.deepEqual([r.price, r.currency], want, text);
+  }
+});

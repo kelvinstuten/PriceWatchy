@@ -62,7 +62,16 @@ export function startPicker(productId) {
   const box = root.querySelector('.box'), val = root.querySelector('.val');
 
   let current = null;
-  const firstPrice = (t) => { const m = String(t).match(/\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d{1,2}|,-)?(?!\d)|\d+(?:[.,]\d{1,2})?/); if (!m) return null; const raw = m[0].replace(/[\s\u00a0\u202f]/g, ''); return parsePrice(/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw); };
+  const firstPrice = (t) => {
+    const text = String(t).slice(0, 500);
+    const number = "(\\d{1,3}(?:[.,'’\\s]\\d{3})*(?:[.,]\\d{1,2}|,-)?(?!\\d)|\\d+(?:[.,]\\d{1,2})?)";
+    const sign = '(?:[€£$¥₹]|eur|gbp|usd|chf|sek|nok|dkk|pln|czk|kr|zł|kč)';
+    // "2 for € 5,00", "128GB € 569": the number next to a currency sign is the price; without a sign, the first number
+    const m = [`${sign}\\s*${number}`, `${number}\\s*${sign}`].map((r) => text.match(new RegExp(r, 'i'))).filter(Boolean).sort((a, b) => a.index - b.index)[0] || text.match(new RegExp(number));
+    if (!m) return null;
+    const raw = m[1].replace(/['’\s]/g, '');
+    return parsePrice(/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw);
+  };
   // Only small elements count, so clicking a whole product card doesn't pick some random number.
   const priceIn = (el) => { const t = (el.getAttribute('content') || el.textContent || '').trim(); return t.length > 60 ? null : firstPrice(t); };
   // Only the user's own mouse and keys count: the page itself can also send events (isTrusted is false then)

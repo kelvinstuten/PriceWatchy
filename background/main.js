@@ -3,16 +3,15 @@
 //   checks.js   — price checks and the number on the toolbar icon
 //   pages.js    — opening and reading shop tabs, the price picker
 //   sync.js     — optional sync between browsers
-import { cleanUrl, money, otherCurrency } from '../core/model.js';
+import { cleanUrl, isPageOf, money, otherCurrency } from '../core/model.js';
 import { savePick, saveRead } from '../core/products.js';
 import { createStore } from '../core/store.js';
-import { createChecks, showCount } from './checks.js';
+import { RETRY_ALARM, createChecks, showCount } from './checks.js';
 import { createCommands, errorMessage } from './commands.js';
-import { ownTabs, pickInNewTab, readInHiddenWindow, readPage, readTab, startPickerIn, toast } from './pages.js';
+import { closeLeftWindows, closeReader, ownTabs, pickInNewTab, readInHiddenWindow, readPage, readTab, startPickerIn, toast } from './pages.js';
 import { createSync } from './sync.js';
 
 const ALARM = 'pricewatchy-check';
-const RETRY_ALARM = 'pricewatchy-retry'; // the connection was down: try again soon, not a whole interval later
 const APP_URL = chrome.runtime.getURL('ui/app.html');
 
 const store = createStore(chrome.storage.local);
@@ -25,7 +24,7 @@ const run = createCommands({
   settingsChanged: (settings) => { scheduleChecks(); if (settings.sync) sync.syncNow(); },
   tabs: {
     urlOf: async (tabId) => (await chrome.tabs.get(tabId)).url,
-    read: (url) => readPage({ url }, () => readInHiddenWindow(url)),
+    read: (url) => readPage({ url }, () => readInHiddenWindow(url)).finally(closeReader),
     readTab: (tabId) => readTab(tabId, null, 2),
     startPickerIn,
     pickInNewTab,
@@ -34,6 +33,7 @@ const run = createCommands({
 
 // A fresh worker is never in the middle of a check (the previous one may have stopped mid-way)
 chrome.storage.session.set({ checking: false });
+closeLeftWindows();
 chrome.action.setBadgeBackgroundColor({ color: '#FF6B4A' });
 chrome.action.setBadgeTextColor({ color: '#ffffff' });
 
@@ -74,8 +74,7 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.alarms.onAlarm.addListener(async ({ name }) => {
-  if (name !== ALARM && name !== RETRY_ALARM) return;
-  if ((await checks.checkDue()) === false) await chrome.alarms.create(RETRY_ALARM, { delayInMinutes: 5 });
+  if (name === ALARM || name === RETRY_ALARM) await checks.checkDue();
 });
 
 // Right-click "Track this page": the answer appears as a short message on the page itself
@@ -96,7 +95,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (info.status !== 'complete' || ownTabs.has(tabId) || tab.incognito) return;
   const url = cleanUrl(tab.url ?? '');
-  const p = url && (await store.read()).products.find((x) => x.url === url || x.finalUrl === tab.url);
+  const p = url && (await store.read()).products.find((x) => isPageOf(x, url));
   if (!p) return;
   try {
     const r = await readTab(tabId, p.selector, 3);

@@ -23,15 +23,15 @@
       <option value="720">Every 12 hours</option>
       <option value="1440">Once a day</option>
     </select>
-    <p class="status" id="intervalStatus">Checks run in this browser while it's open: invisibly where the shop allows it, otherwise in a minimized window that closes itself.</p>
-    <p class="status" id="windowStatus"></p>
+    <p class="status" role="status" id="intervalStatus">Checks run in this browser while it's open: invisibly where the shop allows it, otherwise in a minimized window that closes itself.</p>
+    <p class="status" role="status" id="windowStatus"></p>
     <div class="buttons" id="retryRow" hidden><button type="button" id="retry">Try without a window again</button></div>
   </section>
 
   <section>
     <h2>Sync between browsers</h2>
     <label class="check"><input type="checkbox" id="sync"> Sync my products with my browser account</label>
-    <p class="status" id="syncStatus"></p>
+    <p class="status" role="status" id="syncStatus"></p>
     <p class="status">Uses your browser's own sync, for example Chrome on your laptop and on your desktop, signed in to the same account. Products, lists, targets and bell settings are synced; each browser checks the prices itself. To move to a different browser (Chrome → Firefox), use a backup file.</p>
   </section>
 
@@ -41,7 +41,7 @@
       <button type="button" class="primary" id="backup">Download backup</button>
       <button type="button" id="restore">Restore a backup…</button>
     </div>
-    <p class="status" id="backupStatus"></p>
+    <p class="status" role="status" id="backupStatus"></p>
   </section>
 
   <section>

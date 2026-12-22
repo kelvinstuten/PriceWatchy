@@ -60,6 +60,13 @@ export async function loadInTab(tabId, url) {
 
 const READER = 'background/reader.html';
 
+let reading = 0;
+
+/** Closes the hidden reader page after a round, so it doesn't use memory in between. */
+export async function closeReader() {
+  if (!reading) await chrome.offscreen.closeDocument().catch(() => {}); // it wasn't open
+}
+
 async function openReader() {
   if ((await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length) return;
   await chrome.offscreen.createDocument({ url: READER, reasons: ['DOM_PARSER'], justification: 'Read product prices from shop pages without opening a tab' })
@@ -85,9 +92,12 @@ export async function readWithoutTab(url, selector = null) {
   if (res.status === 404 || res.status === 410) return { gone: true, price: null };
   if (!res.ok || !/html/i.test(res.headers.get('content-type') ?? '')) return null;
   const html = withoutHandlers((await res.text()).slice(0, 5_000_000));
-  await openReader();
-  const answer = await chrome.runtime.sendMessage({ target: 'reader', html, url: res.url, selector });
-  return answer?.ok ? answer.data : null;
+  reading++;
+  try {
+    await openReader();
+    const answer = await chrome.runtime.sendMessage({ target: 'reader', html, url: res.url, selector });
+    return answer?.ok ? answer.data : null;
+  } finally { reading--; }
 }
 
 const RETRY_WITHOUT_TAB = 24 * 3600_000;
@@ -121,15 +131,25 @@ export async function openHiddenWindow(url = 'about:blank') {
   const win = await chrome.windows.create({ url, state: 'minimized', focused: false });
   const tabId = win.tabs[0].id;
   ownTabs.add(tabId);
-  return {
-    tabId,
-    async close() {
-      ownTabs.delete(tabId);
-      await chrome.tabs.ungroup(tabId).catch(() => {});
-      await chrome.tabs.remove(tabId).catch(() => {});
-      await chrome.windows.remove(win.id).catch(() => {}); // already gone once its last tab closed
-    },
-  };
+  await chrome.storage.session.set({ [`${WINDOW_KEY}${win.id}`]: tabId });
+  return { tabId, close: () => closeHiddenWindow(win.id, tabId) };
+}
+
+const WINDOW_KEY = 'window:'; // open hidden windows, remembered outside this worker
+
+async function closeHiddenWindow(windowId, tabId) {
+  ownTabs.delete(tabId);
+  await chrome.tabs.ungroup(tabId).catch(() => {});
+  await chrome.tabs.remove(tabId).catch(() => {});
+  await chrome.windows.remove(windowId).catch(() => {}); // already gone once its last tab closed
+  await chrome.storage.session.remove(`${WINDOW_KEY}${windowId}`);
+}
+
+/** Chrome can stop the worker in the middle of a check. The next one closes the window that was left open. */
+export async function closeLeftWindows() {
+  for (const [key, tabId] of Object.entries(await chrome.storage.session.get(null))) {
+    if (key.startsWith(WINDOW_KEY)) await closeHiddenWindow(Number(key.slice(WINDOW_KEY.length)), tabId);
+  }
 }
 
 /** Opens a URL in a hidden window, reads it and closes the window (adding a pasted link in the app). */

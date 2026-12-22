@@ -49,9 +49,23 @@ export function extractProduct(pickedSelector, freshTab = false, doc = document,
     if (s.includes('discontinued')) return 'Discontinued';
     return null;
   };
-  // A picked element can hold extra text (Amazon repeats the price in a hidden span): use the first price only.
-  const firstPrice = (t) => { const m = String(t).match(/\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})*(?:[.,]\d{1,2}|,-)?(?!\d)|\d+(?:[.,]\d{1,2})?/); if (!m) return null; const raw = m[0].replace(/[\s\u00a0\u202f]/g, ''); return parsePrice(/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw); };
-  const currencyFromText = (t) => (/€|eur/i.test(t) ? 'EUR' : /£|gbp/i.test(t) ? 'GBP' : /\$|usd/i.test(t) ? 'USD' : null);
+  // A picked element can hold extra text (Amazon repeats the price in a hidden span): use the first price only. Same as in picker.js.
+  const firstPrice = (t) => {
+    const text = String(t).slice(0, 500);
+    const number = "(\\d{1,3}(?:[.,'’\\s]\\d{3})*(?:[.,]\\d{1,2}|,-)?(?!\\d)|\\d+(?:[.,]\\d{1,2})?)";
+    const sign = '(?:[€£$¥₹]|eur|gbp|usd|chf|sek|nok|dkk|pln|czk|kr|zł|kč)';
+    // "2 for € 5,00", "128GB € 569": the number next to a currency sign is the price; without a sign, the first number
+    const m = [`${sign}\\s*${number}`, `${number}\\s*${sign}`].map((r) => text.match(new RegExp(r, 'i'))).filter(Boolean).sort((a, b) => a.index - b.index)[0] || text.match(new RegExp(number));
+    if (!m) return null;
+    const raw = m[1].replace(/['’\s]/g, '');
+    return parsePrice(/^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw);
+  };
+  const CURRENCIES = [
+    [/€|(?<![a-z])eur/i, 'EUR'], [/£|gbp/i, 'GBP'], [/\bca?\$|\bcad/i, 'CAD'], [/\bau?\$|\baud/i, 'AUD'], [/\$|usd/i, 'USD'], [/\bchf/i, 'CHF'],
+    [/zł|\bpln/i, 'PLN'], [/kč|\bczk/i, 'CZK'], [/₹|\binr/i, 'INR'], [/\bsek/i, 'SEK'], [/\bnok/i, 'NOK'], [/\bdkk/i, 'DKK'],
+    [/(?<![a-z])kr(?![a-z])/i, { se: 'SEK', no: 'NOK', dk: 'DKK' }[page.hostname.split('.').pop()]], // three countries write "kr"
+  ];
+  const currencyFromText = (t) => (CURRENCIES.find(([re]) => re.test(t)) || [])[1] || null;
   const isStrike = (s) => /strikethrough|listprice|msrp|srp/i.test(String((s && s.priceType) || ''));
   const imageUrl = (img) => (!img ? null : typeof img === 'string' ? img : Array.isArray(img) ? imageUrl(img[0]) : str(img.url || img.contentUrl));
   const sameUrl = (a) => { try { return new URL(a, pageUrl).href === pageUrl; } catch { return false; } };

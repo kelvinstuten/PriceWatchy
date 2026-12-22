@@ -13,7 +13,7 @@ const found = (price) => ({ price, currency: 'EUR', title: 'Kettle', isProduct: 
 function fakeBrowser({ ok = true, reads }) {
   const calls = { downloads: 0 };
   globalThis.fetch = async (url) => { calls.downloads++; return new Response('<html></html>', { status: ok ? 200 : 403, headers: { 'content-type': 'text/html' } }); };
-  globalThis.chrome = { runtime: { getContexts: async () => [{}], sendMessage: async () => ({ ok: true, data: reads }) } };
+  globalThis.chrome = { runtime: { getContexts: async () => [{}], sendMessage: async () => ({ ok: true, data: reads }) }, offscreen: { closeDocument: async () => { calls.readerClosed = true; } } };
   return calls;
 }
 
@@ -126,7 +126,9 @@ test('a page that is gone: confirmed in a window once, then no window any more',
 
 test('rounds do not stack up; a lost connection stops one without marking products', async () => {
   const { createChecks } = await import('../background/checks.js');
-  fakeBrowser({ reads: found(19) });
+  const calls = fakeBrowser({ reads: found(19) });
+  const alarms = new Set();
+  globalThis.chrome.alarms = { create: async (name) => { alarms.add(name); }, clear: async (name) => { alarms.delete(name); } };
   globalThis.chrome.storage = { session: { set: async () => {}, get: async () => ({}) } };
   let online = true, downloads = 0;
   globalThis.fetch = async () => { downloads++; return new Response('<html></html>', { headers: { 'content-type': 'text/html' } }); };
@@ -136,6 +138,7 @@ test('rounds do not stack up; a lost connection stops one without marking produc
   const first = checks.checkAll();
   assert.equal(checks.checkAll(), null);
   assert.equal(await first, true);
+  assert.deepEqual([calls.readerClosed, alarms.size], [true, 0]);
   assert.equal(downloads, 1);
   assert.equal(await checks.checkDue(), true); // just checked: nothing due
   assert.equal(downloads, 1);
@@ -144,6 +147,7 @@ test('rounds do not stack up; a lost connection stops one without marking produc
   globalThis.fetch = async () => { online = false; throw new TypeError('Failed to fetch'); };
   globalThis.chrome.windows = { create: async () => { throw new Error('no connection'); } };
   assert.equal(await checks.checkAll(), false);
+  assert.equal(alarms.size, 1); // tries again soon
   const db = await store.read();
   assert.deepEqual([db.products[0].error, db.products[0].price, db.lastCheckAt], [null, 19, lastCheckAt]);
 });
@@ -153,4 +157,17 @@ test('a huge page of unclosed tags is still handled quickly', async () => {
   const start = performance.now();
   withoutHandlers('<a'.repeat(1_000_000)); // took minutes before 1.2.1
   assert.ok(performance.now() - start < 2000);
+});
+
+test('a hidden window left open by a stopped worker is closed by the next one', async () => {
+  const { closeLeftWindows, openHiddenWindow } = await import('../background/pages.js');
+  const session = memoryKv({ checking: true }), closed = [];
+  globalThis.chrome = {
+    storage: { session }, tabs: { ungroup: async () => {}, remove: async (id) => { closed.push(`tab ${id}`); } },
+    windows: { create: async () => ({ id: 5, tabs: [{ id: 50 }] }), remove: async (id) => { closed.push(`window ${id}`); } },
+  };
+  await openHiddenWindow(); // and then the worker stops, without close()
+  await closeLeftWindows();
+  assert.deepEqual(closed, ['tab 50', 'window 5']);
+  assert.deepEqual(Object.keys(await session.get(null)), ['checking']);
 });

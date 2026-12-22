@@ -1,7 +1,10 @@
 // Price checks (one product, all, or the scheduled ones that are due) and the number on the toolbar icon.
 import { dueProducts } from '../core/model.js';
 import { saveError, saveRead } from '../core/products.js';
-import { errText, loadInTab, openHiddenWindow, readPage, readTab, sleep } from './pages.js';
+import { closeReader, errText, loadInTab, openHiddenWindow, readPage, readTab, sleep } from './pages.js';
+
+/** Runs every 5 minutes while a round is unfinished: the connection dropped, or Chrome stopped the worker. */
+export const RETRY_ALARM = 'pricewatchy-retry';
 
 export function createChecks(store, isOnline = () => navigator.onLine) {
   let queue = Promise.resolve();
@@ -39,6 +42,7 @@ export function createChecks(store, isOnline = () => navigator.onLine) {
         return true;
       } finally {
         await win?.close();
+        await closeReader();
         if (finished) await store.update(({ db }) => { db.lastCheckAt = new Date().toISOString(); });
         await chrome.storage.session.set({ checking: false });
       }
@@ -50,7 +54,12 @@ export function createChecks(store, isOnline = () => navigator.onLine) {
   /** Checks the products pick(db) returns, unless a round is running already. Returns that round's promise, or null. */
   function startRound(pick) {
     if (round) return null;
-    round = store.read().then((db) => check(pick(db).map((p) => p.id))).finally(() => { round = null; });
+    round = (async () => {
+      await chrome.alarms.create(RETRY_ALARM, { periodInMinutes: 5 });
+      const finished = await check(pick(await store.read()).map((p) => p.id));
+      if (finished) await chrome.alarms.clear(RETRY_ALARM);
+      return finished;
+    })().finally(() => { round = null; });
     return round;
   }
 

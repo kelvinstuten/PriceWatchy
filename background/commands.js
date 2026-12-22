@@ -4,7 +4,7 @@ import {
   UserError, addProduct, closeMessage, createList, deleteList, deleteProduct, exportBackup, importBackup, markSeen, renameList,
   retryWithoutTab, setInList, setNotify, setSettings,
 } from '../core/products.js';
-import { cleanUrl } from '../core/model.js';
+import { cleanUrl, isPageOf } from '../core/model.js';
 
 /**
  * deps: store, checks ({ check(ids), checkAll(), isChecking(), isOnline() }), openApp(), settingsChanged(settings),
@@ -49,7 +49,7 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
     async trackTab({ tabId }) {
       const url = cleanUrl(await tabs.urlOf(id(tabId)));
       if (!url) throw new UserError('Open a product page in a shop first.');
-      const existing = (await store.read()).products.find((p) => p.url === url);
+      const existing = (await store.read()).products.find((p) => isPageOf(p, url));
       if (existing) {
         const r = existing.price === null || existing.error ? await tabs.readTab(tabId, existing.selector) : null;
         const picking = !!r && r.price === null && !r.blocked;

@@ -379,3 +379,17 @@ test('schedule: long lists keep the chosen interval; a page that is gone is trie
   assert.equal(dueProducts(gone(12), 180, now).length, 0);
   assert.equal(dueProducts(gone(24), 180, now).length, 1);
 });
+
+test('one product, two addresses: a link that sends you on never adds it twice', async () => {
+  const landed = (url) => page(9, { finalUrl: url });
+  const { run, store } = setup({
+    'https://shop.nl/short': landed('https://shop.nl/p/1?utm_source=x'), 'https://shop.nl/old': landed('https://shop.nl/p/1'),
+    tab1: { url: 'https://shop.nl/p/1', read: page(9) },
+  });
+  const { id } = await run({ cmd: 'add', url: 'https://shop.nl/short' });
+  assert.equal((await run({ cmd: 'trackTab', tabId: 1 })).existed, true);
+  await assert.rejects(run({ cmd: 'add', url: 'https://shop.nl/old' }), /already tracking/);
+  assert.equal((await store.read()).products.length, 1);
+  await saveRead(store, id, page(null, { finalUrl: 'https://shop.nl/' })); // the product is gone, the shop shows its home page
+  assert.equal((await store.read()).products[0].finalUrl, 'https://shop.nl/p/1?utm_source=x');
+});

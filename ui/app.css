@@ -10,7 +10,7 @@
 /* ----- Colours: light, dark (follows the system unless Settings → Theme says otherwise) ----- */
 :root {
   --bg: #f6f6f3; --surface: #ffffff; --text: #1b1b19; --muted: #6b6b66; --border: #e3e3de;
-  --accent: #1f5eff; --down: #0f8a4a; --down-bg: #e3f5ea; --up: #c43a2b; --up-bg: #fbe7e4;
+  --accent: #1f5eff; --on-color: #ffffff; --down: #0b7a40; --down-bg: #e3f5ea; --up: #b93425; --up-bg: #fbe7e4;
   --warn-bg: #fff4d6; --warn: #8a6100; --logo: #FF6B4A; --radius: 12px;
   --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   color-scheme: light;
@@ -18,14 +18,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
     --bg: #121211; --surface: #1c1c1a; --text: #ededea; --muted: #9a9a94; --border: #2e2e2b;
-    --accent: #6d95ff; --down: #4fd18b; --down-bg: #143222; --up: #ff7a6a; --up-bg: #3a1a16;
+    --accent: #6d95ff; --on-color: #121211; --down: #4fd18b; --down-bg: #143222; --up: #ff7a6a; --up-bg: #3a1a16;
     --warn-bg: #3a2f10; --warn: #f0c45a; --logo: #FF7E5F;
     color-scheme: dark;
   }
 }
 :root[data-theme=dark] {
   --bg: #121211; --surface: #1c1c1a; --text: #ededea; --muted: #9a9a94; --border: #2e2e2b;
-  --accent: #6d95ff; --down: #4fd18b; --down-bg: #143222; --up: #ff7a6a; --up-bg: #3a1a16;
+  --accent: #6d95ff; --on-color: #121211; --down: #4fd18b; --down-bg: #143222; --up: #ff7a6a; --up-bg: #3a1a16;
   --warn-bg: #3a2f10; --warn: #f0c45a; --logo: #FF7E5F;
   color-scheme: dark;
 }
@@ -48,10 +48,10 @@ input[type=url] { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 10px
 input[type=url]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 12px; }
 button:hover { border-color: var(--muted); }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 12px 18px; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-color); padding: 12px 18px; font-weight: 600; }
 button:disabled { opacity: .55; cursor: progress; }
-/* Confirm state ("Sure? Click again"): always white on red */
-button.danger, button.danger:hover { background: var(--up); border-color: var(--up); color: #fff; }
+/* Confirm state ("Sure? Click again") */
+button.danger, button.danger:hover { background: var(--up); border-color: var(--up); color: var(--on-color); }
 button.danger-outline { color: var(--up); border-color: color-mix(in srgb, var(--up) 50%, var(--border)); }
 button.danger-outline:hover { border-color: var(--up); }
 .msg { min-height: 22px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
@@ -181,7 +181,7 @@ body.compact .was { font-size: 12px; }
 body.compact .actions { margin-top: 0; gap: 4px; }
 body.compact .actions button { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; font-size: 12px; color: var(--muted); }
 body.compact .actions button:not(.danger):hover { color: var(--text); }
-body.compact .actions button.danger { width: auto; padding: 0 8px; color: #fff; }
+body.compact .actions button.danger { width: auto; padding: 0 8px; color: var(--on-color); }
 body.compact .error, body.compact .history, body.compact .panel { grid-column: 1 / -1; }
 body.compact .error { margin-top: 4px; }
 body.compact .history, body.compact .panel { margin-top: 8px; }
@@ -254,7 +254,7 @@ html.popup .msg:empty { display: none; }
 html.popup .banner { padding: 8px 12px; font-size: 13px; }
 html.popup .metric { padding: 8px 12px; }
 html.popup .metric .v { font-size: 20px; }
-.full-app { display: inline-flex; align-items: center; gap: 6px; background: var(--logo); border-color: var(--logo); color: #fff; font-weight: 600; }
+.full-app { display: inline-flex; align-items: center; gap: 6px; background: var(--logo); border-color: var(--logo); color: #1b1b19; font-weight: 600; }
 .full-app:hover { filter: brightness(1.06); border-color: var(--logo); }
 
 /* ----- Advanced page ----- */

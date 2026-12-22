@@ -3,6 +3,7 @@ export function memoryKv(initial = {}) {
   const data = new Map(Object.entries(structuredClone(initial)));
   return {
     async get(keys) {
+      if (keys === null) return structuredClone(Object.fromEntries(data)); // everything, like chrome.storage
       const out = {};
       for (const k of [].concat(keys)) if (data.has(k)) out[k] = structuredClone(data.get(k));
       return out;

@@ -16,6 +16,9 @@ export function cleanUrl(input) {
   return u.href;
 }
 
+/** Is this the page of a tracked product? Also when the link you added sends you on to another address. */
+export const isPageOf = (p, url) => p.url === url || (!!p.finalUrl && cleanUrl(p.finalUrl) === url);
+
 const shopName = (url) => new URL(url).hostname.replace(/^www\./, '');
 
 /** A list name: trimmed, single spaces, 1–60 characters. null if not valid. */
@@ -70,7 +73,8 @@ export function applyRead(before, lastRow, r, now) {
   const soldOut = r.availability === 'Out of stock' && p.price !== null; // many shops then hide the price: not a problem
   const product = {
     ...p,
-    finalUrl: r.finalUrl ?? p.finalUrl, title: r.title ?? p.title, image: r.image ?? p.image, description: r.description ?? p.description,
+    finalUrl: hasPrice ? (r.finalUrl ?? p.finalUrl) : p.finalUrl, // without a price it may be the shop's home page
+    title: r.title ?? p.title, image: r.image ?? p.image, description: r.description ?? p.description,
     brand: r.brand ?? p.brand, sku: r.sku ?? p.sku, currency: r.currency ?? p.currency, availability: r.availability ?? p.availability,
     price: hasPrice ? r.price : p.price, // no price found: keep the last known one
     originalPrice: hasPrice ? (r.originalPrice ?? null) : p.originalPrice,
