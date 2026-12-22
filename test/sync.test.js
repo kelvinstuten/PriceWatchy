@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { addProduct, createList, deleteProduct, renameList, setInList, setNotify } from '../core/products.js';
 import { createStore } from '../core/store.js';
 import { memoryKv } from './memory-kv.js';
-import { buildSyncItems, diffSync, ensureUids, markSynced, mergeSync, syncKey } from '../core/sync.js';
+import { buildSyncItems, diffSync, ensureUids, isNewerSync, markSynced, mergeSync, syncKey } from '../core/sync.js';
 
 const page = { title: 'Kettle', price: 20, currency: 'EUR', originalPrice: null, availability: 'In stock', image: null, isProduct: true, blocked: false };
 const browser = () => createStore(memoryKv());
@@ -136,4 +136,10 @@ test('with sync on, restoring an older backup wins: added products leave sync, d
   assert.deepEqual(await urls(a), ['https://shop.nl/p/1', 'https://shop.nl/p/2']); // not undone by sync
   await syncNow(b, cloud);
   assert.deepEqual(await urls(b), ['https://shop.nl/p/1', 'https://shop.nl/p/2']); // the other browser follows
+});
+
+test('sync data from a newer version is recognised, so it is left alone', () => {
+  assert.equal(isNewerSync({ meta: { v: 2, lists: [] } }), true);
+  assert.equal(isNewerSync({ meta: { v: 1, lists: [] } }), false);
+  assert.equal(isNewerSync({}), false);
 });

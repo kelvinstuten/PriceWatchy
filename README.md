@@ -8,7 +8,7 @@ Stop checking the same product page every day. PriceWatchy watches the price for
 
 - **Click the icon**: the popup. **Track this page** adds the product you're looking at; the coral **Open app** button opens the large version in a tab.
 - **Right-click a page → Track this page with PriceWatchy** does the same without the popup.
-- **No price in the page data?** A bar asks you to click the price once; PriceWatchy remembers that spot.
+- **No price in the page data?** A bar asks you to click the price once; PriceWatchy remembers that spot. **Pick price** on a product does the same later, when a price is wrong or disappeared after a redesign.
 - **Checks** run on a schedule (every 3 hours by default), invisibly where possible: the page is downloaded with your own browser connection and read without a tab. Only products whose price appears through JavaScript (e.g. Zara, Uniqlo, Nespresso) are checked in a minimized window that closes itself; each product remembers which way works, and one on the window tries without it again once a day (a shop can block a moment). Visiting a tracked product yourself also updates it.
 - **A number on the icon**, like unread mail: products that changed since you last looked. The bell on each product decides what counts: every drop, only at your target price, or off.
 - **Settings**: download a backup, restore one, theme (auto/light/dark), Advanced (check interval, sync between browsers, numbers).
@@ -91,7 +91,7 @@ How it fits together: the pages never touch storage. They send a command (`send(
 node --test test/*.test.js
 ```
 
-They cover every command the pages send, checks and the icon count, backup and restore, sync between two simulated browsers (deletes, edits on both sides, a failed push), and converting data from extension 0.3.
+They cover every command the pages send, reading the right product and price from a page, checks and the icon count, backup and restore, sync between two simulated browsers (deletes, edits on both sides, a failed push), and converting data from extension 0.3.
 
 ## License
 

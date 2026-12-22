@@ -1,5 +1,5 @@
 // Runs the optional sync between browsers (rules: core/sync.js) against chrome.storage.sync.
-import { buildSyncItems, diffSync, ensureUids, markSynced, mergeSync } from '../core/sync.js';
+import { buildSyncItems, diffSync, ensureUids, isNewerSync, markSynced, mergeSync } from '../core/sync.js';
 import { errText } from './pages.js';
 
 /** onNewProducts(ids): products that came from another browser, so their prices can be checked here. */
@@ -14,6 +14,7 @@ export function createSync(store, onNewProducts) {
       try {
         // Pull (the store is only written when something changed: our own push echoes back as a sync event)
         const remote = await chrome.storage.sync.get(null);
+        if (isNewerSync(remote)) return await setStatus('Another browser has a newer PriceWatchy. Update it here to sync again.');
         const current = await store.read();
         const needsWrite = mergeSync(structuredClone(current), remote).changed || current.lists.some((l) => !l.uid);
         const merged = !needsWrite ? { added: [] } : await store.update(({ db, dropHistory }) => {

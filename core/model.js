@@ -27,8 +27,13 @@ export function listName(input) {
 const iso = (t) => new Date(t).toISOString();
 
 const noPriceError = (picked) => (picked
-  ? 'The price you picked is no longer on the page. Open the product and pick it again.'
-  : 'No price found on the page. Open the product and click its price to pick it.');
+  ? 'The price you picked is no longer on the page. Use “Pick price” to click it again.'
+  : 'No price found on the page. Use “Pick price” to click it on the page.');
+export const GONE_ERROR = 'The shop says this page no longer exists. Check the link, or stop tracking it.';
+
+const isCode = (c) => /^[A-Z]{3}$/.test(c ?? '');
+/** Prices in different currencies can't be compared. */
+export const otherCurrency = (p, r) => !!p.price && isCode(p.currency) && isCode(r.currency) && p.currency !== r.currency;
 
 /** A new product from its first page read (r: see content/extract.js). */
 export function newProduct(id, url, r, now) {
@@ -52,10 +57,17 @@ export const firstHistory = (p) => (p.price === null ? [] : [{ at: p.addedAt, pr
  * A new page read for an existing product. Returns the updated product, a history row to add (or null) and
  * `changed`: a price change, a first price, or back in stock.
  */
-export function applyRead(p, lastRow, r, now) {
+export function applyRead(before, lastRow, r, now) {
   const t = iso(now);
+  if (otherCurrency(before, r)) {
+    const error = `The shop now shows this price in ${r.currency} instead of ${before.currency}. Use “Pick price” to continue in ${r.currency}.`;
+    return { product: { ...before, checkedAt: t, error }, row: null, changed: false };
+  }
+  // A price of 0 saved by version 1.1 or older was a sold-out product, not a price
+  const p = { ...before, price: before.price || null, startPrice: before.startPrice || null, lowestPrice: before.lowestPrice || null, previousPrice: before.previousPrice || null };
   const hasPrice = r.price !== null;
   const priceChanged = hasPrice && p.price !== null && r.price !== p.price;
+  const soldOut = r.availability === 'Out of stock' && p.price !== null; // many shops then hide the price: not a problem
   const product = {
     ...p,
     finalUrl: r.finalUrl ?? p.finalUrl, title: r.title ?? p.title, image: r.image ?? p.image, description: r.description ?? p.description,
@@ -66,7 +78,7 @@ export function applyRead(p, lastRow, r, now) {
     lowestPrice: hasPrice ? Math.min(p.lowestPrice ?? r.price, r.price) : p.lowestPrice,
     previousPrice: priceChanged ? p.price : p.previousPrice,
     changedAt: priceChanged ? t : p.changedAt,
-    checkedAt: t, error: hasPrice ? null : noPriceError(!!p.selector),
+    checkedAt: t, error: hasPrice || soldOut ? null : noPriceError(!!p.selector),
     needsTab: hasPrice && typeof r.needsTab === 'boolean' ? r.needsTab : (p.needsTab ?? false),
     triedWithoutTabAt: r.triedWithoutTabAt ?? p.triedWithoutTabAt ?? null,
   };
@@ -89,11 +101,15 @@ export function isNews(before, after) {
   return dropped || backInStock;
 }
 
-/** Products due for a scheduled check, oldest first. */
+/**
+ * Products due for a scheduled check, oldest first. A round takes minutes, so products are checked a while after the
+ * alarm: at the next alarm everything not checked in the last half interval is due, or late ones would skip a round.
+ * Pages that no longer exist are tried once a day.
+ */
 export function dueProducts(products, intervalMinutes, now) {
-  const due = now - intervalMinutes * 60_000 + 60_000; // a minute of slack for alarm jitter
   const time = (p) => (p.checkedAt ? Date.parse(p.checkedAt) : 0);
-  return products.filter((p) => time(p) <= due).sort((a, b) => time(a) - time(b));
+  const wait = (p) => (p.error === GONE_ERROR ? Math.max(intervalMinutes / 2, 23 * 60) : intervalMinutes / 2);
+  return products.filter((p) => time(p) <= now - wait(p) * 60_000).sort((a, b) => time(a) - time(b));
 }
 
 export function money(value, currency) {

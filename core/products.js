@@ -1,5 +1,5 @@
 // Every change to the user's data. Called by the background worker (the only writer) and by the tests.
-import { INTERVALS, MAX_PRODUCTS, applyRead, cleanUrl, firstHistory, isNews, listName, newProduct } from './model.js';
+import { GONE_ERROR, INTERVALS, MAX_PRODUCTS, applyRead, cleanUrl, firstHistory, isNews, listName, newProduct } from './model.js';
 import { isBackup } from './store.js';
 
 /** An error with a message meant for the user. */
@@ -43,6 +43,7 @@ export async function addProduct(store, { url, listId = null, read, allowWithout
 /** Stores a page read from a check. A change that counts (see isNews) is added to the number on the toolbar icon. */
 export function saveRead(store, id, r, now = Date.now()) {
   if (r.blocked) return saveError(store, id, 'The shop showed a check page instead of the product. Open it once yourself; the next check usually works.', now);
+  if (r.gone && r.price === null) return saveError(store, id, GONE_ERROR, now);
   return store.update(async ({ db, history, setHistory }) => {
     const i = db.products.findIndex((p) => p.id === id);
     if (i === -1) return; // deleted while it was being checked
@@ -50,6 +51,23 @@ export function saveRead(store, id, r, now = Date.now()) {
     const { product, row, changed } = applyRead(db.products[i], rows.at(-1), r, now);
     if (changed && isNews(db.products[i], product) && !db.unseen.includes(id)) db.unseen.push(id);
     db.products[i] = product;
+    if (row) setHistory(id, [...rows, row].slice(-1000));
+  });
+}
+
+/**
+ * Stores the price spot the user clicked, with the page read from there. startOver: the earlier prices came from the
+ * wrong spot (or are in another currency), so the history begins again. The user is looking at it: no number on the icon.
+ */
+export function savePick(store, id, selector, r, startOver, now = Date.now()) {
+  return store.update(async ({ db, history, setHistory }) => {
+    const i = db.products.findIndex((p) => p.id === id);
+    if (i === -1) return;
+    const blank = startOver ? { price: null, startPrice: null, lowestPrice: null, previousPrice: null, changedAt: null } : {};
+    const rows = startOver ? [] : await history(id);
+    const { product, row } = applyRead({ ...db.products[i], ...blank, selector }, rows.at(-1), r, now);
+    db.products[i] = product;
+    db.unseen = db.unseen.filter((x) => x !== id);
     if (row) setHistory(id, [...rows, row].slice(-1000));
   });
 }

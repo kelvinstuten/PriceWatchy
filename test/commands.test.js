@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommands } from '../background/commands.js';
-import { saveError, saveRead } from '../core/products.js';
-import { dueProducts, isNews, cleanUrl } from '../core/model.js';
+import { saveError, savePick, saveRead } from '../core/products.js';
+import { GONE_ERROR, dueProducts, isNews, cleanUrl } from '../core/model.js';
 import { createStore } from '../core/store.js';
 import { memoryKv } from './memory-kv.js';
 
@@ -16,9 +16,10 @@ const page = (price, extra = {}) => ({
 function setup(pages = {}) {
   const store = createStore(memoryKv());
   const calls = { checked: [], picker: [] };
+  const online = { now: true };
   const run = createCommands({
     store,
-    checks: { check: async (ids) => { calls.checked.push(...ids); }, checkAll: async () => { calls.checked.push('all'); }, isChecking: async () => false },
+    checks: { check: async (ids) => { calls.checked.push(...ids); }, checkAll: async () => { calls.checked.push('all'); }, isChecking: async () => false, isOnline: () => online.now },
     openApp: async () => {},
     settingsChanged: async () => {},
     tabs: {
@@ -29,7 +30,7 @@ function setup(pages = {}) {
       pickInNewTab: (url, id) => { calls.picker.push(id); },
     },
   });
-  return { store, run, calls };
+  return { store, run, calls, online };
 }
 
 test('state: one local user, nothing yet', async () => {
@@ -75,7 +76,7 @@ test('add: a category page is refused; a product without price opens the picker'
   await assert.rejects(run({ cmd: 'add', url: 'https://shop.nl/unknown' }), /Couldn't read/);
   const p = await run({ cmd: 'add', url: 'https://shop.nl/p/js' });
   assert.equal(p.price, null);
-  assert.match(p.error, /click its price/);
+  assert.match(p.error, /Pick price/);
   assert.deepEqual(calls.picker, [p.id]);
 });
 
@@ -229,7 +230,7 @@ test('review fixes: target gates back in stock; restore applies settings; check 
   let checking = false;
   const run = createCommands({
     store, openApp: async () => {}, settingsChanged: async (s) => { settingsSeen.push(s.interval); },
-    checks: { check: async () => {}, checkAll: async () => {}, isChecking: async () => checking },
+    checks: { check: async () => {}, checkAll: async () => {}, isChecking: async () => checking, isOnline: () => true },
     tabs: {},
   });
   const one = setup({ 'https://shop.nl/p/1': page(5) });
@@ -296,4 +297,85 @@ test('try without a window again: every product gets a new chance and a check st
   assert.equal(await run({ cmd: 'retryWithoutTab' }), 1);
   assert.deepEqual((await store.read()).products.map((p) => p.needsTab), [false, false]);
   assert.deepEqual(calls.checked, ['all']);
+});
+
+test('offline: a check says so and starts nothing', async () => {
+  const { run, calls, online } = setup({ 'https://shop.nl/p/1': page(20) });
+  const { id } = await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  online.now = false;
+  for (const msg of [{ cmd: 'check', productId: id }, { cmd: 'checkAll' }, { cmd: 'retryWithoutTab' }]) await assert.rejects(run(msg), /offline/);
+  assert.deepEqual(calls.checked, []);
+});
+
+test('pick price: opens the picker for any product; tracking a page again repairs a lost price', async () => {
+  const pages = { tab1: { url: 'https://shop.nl/p/1', read: page(9) } };
+  const { run, store, calls } = setup(pages);
+  const { product: { id } } = await run({ cmd: 'trackTab', tabId: 1 });
+  await run({ cmd: 'pickPrice', productId: id });
+  assert.deepEqual(calls.picker, [id]);
+  await assert.rejects(run({ cmd: 'pickPrice', productId: 99 }), /no longer in your list/);
+
+  pages.tab1.read = page(null);
+  await saveRead(store, id, page(null));
+  assert.equal((await run({ cmd: 'trackTab', tabId: 1 })).picking, true);
+  pages.tab1.read = page(null, { blocked: true }); // a check page: nothing to click there
+  assert.equal((await run({ cmd: 'trackTab', tabId: 1 })).picking, false);
+});
+
+test('picking a price: a repair keeps the history, a correction starts it again; neither counts on the icon', async () => {
+  const { run, store } = setup({ 'https://shop.nl/p/1': page(20) });
+  const { id } = await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  await savePick(store, id, '#price', page(15), false);
+  let db = await store.read();
+  assert.deepEqual([db.products[0].price, db.products[0].startPrice, db.products[0].selector, db.unseen.length], [15, 20, '#price', 0]);
+  assert.equal((await store.history(id)).length, 2);
+
+  await savePick(store, id, '#other', page(80), true);
+  db = await store.read();
+  assert.deepEqual([db.products[0].price, db.products[0].startPrice, db.products[0].lowestPrice, db.products[0].previousPrice], [80, 80, 80, null]);
+  assert.deepEqual((await store.history(id)).map((r) => r.price), [80]);
+});
+
+test('trackTab: a page the shop swapped without loading it is read afresh', async () => {
+  const { run } = setup({ tab1: { url: 'https://shop.nl/p/b', read: page(null, { stale: true, title: null }) }, 'https://shop.nl/p/b': page(200, { title: 'B' }) });
+  const { product } = await run({ cmd: 'trackTab', tabId: 1 });
+  assert.deepEqual([product.title, product.price], ['B', 200]);
+});
+
+test('another currency is not a price drop; picking continues in it', async () => {
+  const { run, store } = setup({ 'https://shop.nl/p/1': page(50) });
+  const { id } = await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  await saveRead(store, id, page(45, { currency: 'USD' }));
+  let db = await store.read();
+  assert.deepEqual([db.products[0].price, db.products[0].currency, db.unseen.length], [50, 'EUR', 0]);
+  assert.match(db.products[0].error, /USD instead of EUR/);
+  await savePick(store, id, '#p', page(45, { currency: 'USD' }), true);
+  db = await store.read();
+  assert.deepEqual([db.products[0].price, db.products[0].currency, db.products[0].error], [45, 'USD', null]);
+});
+
+test('sold out without a price is not a problem; a 0 saved by an older version heals', async () => {
+  const { run, store } = setup({ 'https://shop.nl/p/1': page(50) });
+  const { id } = await run({ cmd: 'add', url: 'https://shop.nl/p/1' });
+  await saveRead(store, id, page(null, { availability: 'Out of stock' }));
+  let p = (await store.read()).products[0];
+  assert.deepEqual([p.price, p.error, p.availability], [50, null, 'Out of stock']);
+  await store.update(({ db }) => { Object.assign(db.products[0], { price: 0, lowestPrice: 0 }); });
+  await saveRead(store, id, page(50));
+  p = (await store.read()).products[0];
+  assert.deepEqual([p.price, p.lowestPrice, p.startPrice, p.previousPrice], [50, 50, 50, null]);
+});
+
+test('schedule: long lists keep the chosen interval; a page that is gone is tried once a day', () => {
+  const MIN = 60_000;
+  const start = Date.parse('2026-12-01T12:00:00Z');
+  const products = Array.from({ length: 200 }, (_, id) => ({ id, checkedAt: null, times: [] }));
+  for (let alarm = 0; alarm < 7 * 24 * 60; alarm += 180) {
+    let t = start + alarm * MIN;
+    for (const p of dueProducts(products, 180, t)) { t += 3500; p.checkedAt = new Date(t).toISOString(); p.times.push(t); }
+  }
+  assert.ok(products.every((p) => p.times.length === 56)); // 7 days, 8 times a day
+  const now = Date.now(), gone = (hours) => [{ checkedAt: new Date(now - hours * 60 * MIN).toISOString(), error: GONE_ERROR }];
+  assert.equal(dueProducts(gone(12), 180, now).length, 0);
+  assert.equal(dueProducts(gone(24), 180, now).length, 1);
 });

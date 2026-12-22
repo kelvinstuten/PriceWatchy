@@ -2,6 +2,7 @@
 // Because the user's own browser loads the page, shops see a normal visitor and prices made by JavaScript are there.
 import { extractProduct } from '../content/extract.js';
 import { startPicker } from '../content/picker.js';
+import { GONE_ERROR } from '../core/model.js';
 
 const PAGE_TIMEOUT = 30_000;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,10 +16,11 @@ export async function readTab(tabId, selector = null, tries = 4) {
   let last = null;
   for (let i = 0; i < tries; i++) {
     try {
-      const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: extractProduct, args: [selector] });
+      const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: extractProduct, args: [selector, ownTabs.has(tabId)] });
       last = res?.result ?? null;
-      if (last && (last.price !== null || last.blocked)) return last;
+      if (last && (last.price !== null || last.blocked || last.stale)) return last;
     } catch (e) {
+      if (/error page/i.test(errText(e))) throw new Error("Couldn't reach the shop. Are you online, and is the link right?");
       if (i === tries - 1) throw new Error(`Couldn't read the page (${errText(e)})`);
     }
     await sleep(1500);
@@ -75,10 +77,11 @@ export function withoutHandlers(html) {
 /**
  * Reads a product page without a tab or window: downloaded with the browser's own connection and cookies, then read
  * as plain HTML. Works when the price is in the page source (most shops); returns null when the page can't be read
- * this way (blocked, not HTML).
+ * this way (blocked, not HTML), or { gone: true } when the shop says it doesn't exist.
  */
 export async function readWithoutTab(url, selector = null) {
   const res = await fetch(url, { credentials: 'include', headers: { Accept: 'text/html,application/xhtml+xml' }, signal: AbortSignal.timeout(20_000) });
+  if (res.status === 404 || res.status === 410) return { gone: true, price: null };
   if (!res.ok || !/html/i.test(res.headers.get('content-type') ?? '')) return null;
   const html = withoutHandlers((await res.text()).slice(0, 5_000_000));
   await openReader();
@@ -91,14 +94,16 @@ const RETRY_WITHOUT_TAB = 24 * 3600_000;
 /**
  * Reads a product invisibly when possible; otherwise viaTab() reads it in a real page. The result's needsTab says which
  * way found the price, so the next check goes straight there. A product that needs a tab still tries without one once a
- * day (triedWithoutTabAt): a shop that hiccuped once doesn't keep it on the window for good.
+ * day (triedWithoutTabAt): a shop that hiccuped once doesn't keep it on the window for good. A page that is gone is
+ * confirmed in a real page once (some shops answer "not found" to downloads), then no longer opened.
  */
-export async function readPage({ url, selector = null, needsTab = false, triedWithoutTabAt = null }, viaTab) {
+export async function readPage({ url, selector = null, needsTab = false, triedWithoutTabAt = null, error = null }, viaTab) {
   const triedRecently = needsTab && Date.now() - Date.parse(triedWithoutTabAt ?? 0) < RETRY_WITHOUT_TAB;
   const tried = triedRecently ? {} : { triedWithoutTabAt: new Date().toISOString() };
   if (!triedRecently) {
     const r = await readWithoutTab(url, selector).catch(() => null);
     if (r && r.price !== null) return { ...r, ...tried, needsTab: false };
+    if (r?.gone && error === GONE_ERROR) return r;
   }
   const r = await viaTab();
   return { ...r, ...tried, ...(r.price !== null ? { needsTab: true } : {}) };

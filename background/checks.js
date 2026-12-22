@@ -1,20 +1,25 @@
 // Price checks (one product, all, or the scheduled ones that are due) and the number on the toolbar icon.
+import { dueProducts } from '../core/model.js';
 import { saveError, saveRead } from '../core/products.js';
 import { errText, loadInTab, openHiddenWindow, readPage, readTab, sleep } from './pages.js';
 
-export function createChecks(store) {
+export function createChecks(store, isOnline = () => navigator.onLine) {
   let queue = Promise.resolve();
+  let round = null; // the round over many products that is running or waiting
 
   /**
    * Checks products one by one, invisibly where possible (see readPage). Products that need a real page share one
    * minimized window, opened only when the first of them comes up and closed afterwards. One batch at a time.
+   * Stops when the connection drops: that says nothing about the products. Resolves to false then.
    */
   function check(ids) {
+    if (!ids.length) return Promise.resolve(true);
     const run = queue.then(async () => {
       await chrome.storage.session.set({ checking: true }); // the pages show "checking now…"
-      let win = null;
+      let win = null, finished = false;
       try {
         for (const id of ids) {
+          if (!isOnline()) return false;
           const p = (await store.read()).products.find((x) => x.id === id);
           if (!p) continue;
           try {
@@ -24,14 +29,17 @@ export function createChecks(store) {
               return readTab(win.tabId, p.selector);
             }));
           } catch (e) {
+            if (!isOnline()) return false;
             await saveError(store, id, errText(e));
             if (/No (window|tab)|tab was closed/i.test(errText(e))) { await win?.close(); win = null; } // closed by the user: open a new one
           }
           if (ids.length > 1) await sleep(1500 + Math.random() * 2000); // be gentle on shops
         }
+        finished = true;
+        return true;
       } finally {
         await win?.close();
-        await store.update(({ db }) => { db.lastCheckAt = new Date().toISOString(); });
+        if (finished) await store.update(({ db }) => { db.lastCheckAt = new Date().toISOString(); });
         await chrome.storage.session.set({ checking: false });
       }
     });
@@ -39,9 +47,18 @@ export function createChecks(store) {
     return run;
   }
 
+  /** Checks the products pick(db) returns, unless a round is running already. Returns that round's promise, or null. */
+  function startRound(pick) {
+    if (round) return null;
+    round = store.read().then((db) => check(pick(db).map((p) => p.id))).finally(() => { round = null; });
+    return round;
+  }
+
   return {
     check,
-    checkAll: async () => check((await store.read()).products.map((p) => p.id)),
+    isOnline,
+    checkAll: () => startRound((db) => db.products),
+    checkDue: () => startRound((db) => dueProducts(db.products, db.settings.interval, Date.now())),
     isChecking: async () => (await chrome.storage.session.get('checking')).checking === true,
   };
 }

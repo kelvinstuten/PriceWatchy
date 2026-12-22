@@ -7,13 +7,26 @@ import {
 import { cleanUrl } from '../core/model.js';
 
 /**
- * deps: store, checks ({ check(ids), checkAll(), isChecking() }), openApp(), settingsChanged(settings),
+ * deps: store, checks ({ check(ids), checkAll(), isChecking(), isOnline() }), openApp(), settingsChanged(settings),
  * tabs: { urlOf(tabId), read(url), readTab(tabId), startPickerIn(tabId, productId), pickInNewTab(url, productId) }
  */
 export function createCommands({ store, checks, tabs, openApp, settingsChanged }) {
   const id = (v) => {
     if (!Number.isInteger(v)) throw new UserError('Unknown product or list.');
     return v;
+  };
+  const needOnline = () => { if (!checks.isOnline()) throw new UserError("You're offline. Try again when you're connected."); };
+  /** Starts a round that runs on in the background. False if one was running already. */
+  const startRound = () => {
+    const round = checks.checkAll();
+    round?.catch(() => {});
+    return !!round;
+  };
+
+  /** An open tab. In shops that swap pages without loading them, its data can be the previous product's: read it afresh. */
+  const readOpenPage = async (tabId, url) => {
+    const r = await tabs.readTab(tabId);
+    return r.stale ? tabs.read(url).catch(() => r) : r;
   };
 
   const commands = {
@@ -37,8 +50,13 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
       const url = cleanUrl(await tabs.urlOf(id(tabId)));
       if (!url) throw new UserError('Open a product page in a shop first.');
       const existing = (await store.read()).products.find((p) => p.url === url);
-      if (existing) return { product: existing, existed: true };
-      const product = await addProduct(store, { url, read: () => tabs.readTab(tabId), allowWithoutPrice: true });
+      if (existing) {
+        const r = existing.price === null || existing.error ? await tabs.readTab(tabId, existing.selector) : null;
+        const picking = !!r && r.price === null && !r.blocked;
+        if (picking) await tabs.startPickerIn(tabId, existing.id);
+        return { product: existing, existed: true, picking };
+      }
+      const product = await addProduct(store, { url, read: () => readOpenPage(tabId, url), allowWithoutPrice: true });
       if (product.price !== null) return { product };
       await tabs.startPickerIn(tabId, product.id);
       return { product, picking: true };
@@ -46,18 +64,29 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
 
     /** Waits for the result, unless a round is running: then it joins the queue and the page hears back right away. */
     async check({ productId }) {
+      needOnline();
       const busy = await checks.isChecking();
       const done = checks.check([id(productId)]);
       if (busy) return { queued: true };
       await done;
       return { queued: false };
     },
-    checkAll: () => { checks.checkAll().catch(() => {}); }, // runs on in the background
+    async checkAll() {
+      needOnline();
+      return { started: startRound() };
+    },
     /** "Try without a window again": every product gets a new chance, checked right away. */
     async retryWithoutTab() {
+      needOnline();
       const count = await retryWithoutTab(store);
-      checks.checkAll().catch(() => {});
+      startRound();
       return count;
+    },
+    /** "Pick price": opens the product with the picker, to repair a lost price or correct a wrong one. */
+    async pickPrice({ productId }) {
+      const p = (await store.read()).products.find((x) => x.id === id(productId));
+      if (!p) throw new UserError('This product is no longer in your list.');
+      tabs.pickInNewTab(p.url, p.id); // runs on while the user picks
     },
     setNotify: ({ productId, notify, targetPrice }) => setNotify(store, id(productId), { notify, targetPrice }),
     delete: ({ productId }) => deleteProduct(store, id(productId)),
@@ -91,7 +120,7 @@ export function createCommands({ store, checks, tabs, openApp, settingsChanged }
 /** The message for the user: our own messages and problems with a shop page as they are, anything else generic. */
 export function errorMessage(e) {
   const text = e instanceof Error ? e.message : String(e);
-  if (e instanceof UserError || /took too long|Couldn't open|Couldn't read/.test(text)) return text;
+  if (e instanceof UserError || /took too long|Couldn't open|Couldn't read|Couldn't reach/.test(text)) return text;
   console.error('[PriceWatchy]', e);
   return 'Something went wrong. Try again.';
 }

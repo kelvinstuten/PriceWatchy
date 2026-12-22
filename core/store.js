@@ -95,7 +95,6 @@ export function createStore(kv) {
   return { read, history, update, exportAll, importAll };
 }
 
-/** Is this a backup file this extension can restore? */
 /** Is this a backup file this extension can restore? Checks every field the pages rely on. */
 export function isBackup(b) {
   if (b?.format !== 'pricewatchy-backup' || ![1, VERSION].includes(b.version) || !b.db || b.histories === null || typeof b.histories !== 'object') return false;

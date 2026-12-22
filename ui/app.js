@@ -78,6 +78,7 @@ const ICON = {
   off: svg(`${BELL}<path d="M3 3l18 18"/>`),
   lists: svg('<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M5 6v.01"/><path d="M5 12v.01"/><path d="M5 18v.01"/>'),
   check: svg('<path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>'),
+  pick: svg('<path d="M5 4l5.5 15l2.3-6.2L19 10.5z"/>'),
   delete: svg('<path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>'),
   tick: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
   plus: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -88,7 +89,17 @@ const buttonContent = (icon, label) => (compact ? icon : `${icon}<span class="lb
 
 // ---------- Drawing ----------
 
+/** Finds the focused button or link again after a redraw, so keyboard users keep their place. */
+function focusedSelector() {
+  const el = document.activeElement;
+  const card = el.closest('.card');
+  const attr = ['data-act', 'data-notify', 'data-list-toggle', 'data-list', 'data-menu', 'data-close-message'].find((a) => el.hasAttribute(a));
+  const own = attr ? `[${attr}="${el.getAttribute(attr)}"]` : el.matches('a.title') ? 'a.title' : el.matches('summary') ? '#settingsMenu > summary' : el.id ? `#${el.id}` : null;
+  return own && (card ? `.card[data-id="${card.dataset.id}"] ${own}` : own);
+}
+
 function render() {
+  const focused = focusedSelector();
   const remindBackup = needsBackup();
   $('#menuSlot').innerHTML = menuHtml(remindBackup);
   $('#banner').innerHTML = showWelcome() ? welcomeBannerHtml() : remindBackup ? backupBannerHtml() : '';
@@ -98,6 +109,7 @@ function render() {
   renderSidebar();
   renderListHeader();
   renderProducts();
+  if (focused && document.activeElement === document.body) document.querySelector(focused)?.focus({ preventScroll: true });
 }
 
 function statusText() {
@@ -233,6 +245,7 @@ function cardHtml(p) {
         <button data-act="notify" title="${BELL_TITLE[mode]}" aria-label="${BELL_TITLE[mode]}" aria-expanded="${open('notify')}" class="${mode === 'target' ? 'ic-target' : ''}">${buttonContent(ICON[mode], 'Notify')}</button>
         <button data-act="lists" title="Lists" aria-label="Lists" aria-expanded="${open('lists')}">${buttonContent(ICON.lists, 'Lists')}</button>
         <button data-act="check" title="Check now" aria-label="Check now">${buttonContent(ICON.check, 'Check')}</button>
+        <button data-act="pick" title="Pick price: wrong or missing? Click the right one on the page" aria-label="Pick price">${buttonContent(ICON.pick, 'Pick price')}</button>
         <button data-act="delete" title="Stop tracking" aria-label="Stop tracking">${buttonContent(ICON.delete, 'Delete')}</button>
       </div>
       ${open('notify') ? notifyPanelHtml(p) : ''}
@@ -367,8 +380,9 @@ $('#list').addEventListener('click', async (e) => {
     return render();
   }
   if (btn.dataset.act === 'notify' || btn.dataset.act === 'lists') { togglePanel(btn.dataset.act, id); return render(); }
+  if (btn.dataset.act === 'pick') return act('pickPrice', { productId: id }, 'Click the price on the page that opened.');
   if (btn.dataset.act === 'check') {
-    btn.disabled = true;
+    if (btn.classList.contains('spinning')) return;
     btn.classList.add('spinning');
     if (!compact) btn.querySelector('.lbl').textContent = 'Checking…';
     const result = await act('check', { productId: id });
@@ -514,7 +528,10 @@ $('#viewToggle').addEventListener('click', (e) => {
   render();
 });
 
-$('#checkAll').addEventListener('click', () => act('checkAll', {}, 'Checking all products in a minimized window…'));
+$('#checkAll').addEventListener('click', async () => {
+  const result = await act('checkAll', {});
+  if (result) msg(result.started ? 'Checking all products…' : 'A check is already running.');
+});
 
 // The price chart is drawn at the list's width: redraw it when the window is resized
 let resizeTimer;
@@ -533,8 +550,8 @@ if (IS_POPUP) {
     msg('Reading the page…');
     try {
       const { product: p, existed, picking } = await send('trackTab', { tabId: tab?.id });
-      if (existed) msg(`You are already tracking this: ${p.title ?? p.shop}.`);
-      else if (picking) { msg('No price in the page data: click the price on the page.'); return setTimeout(() => window.close(), 1400); }
+      if (picking) { msg('No price in the page data: click the price on the page.'); return setTimeout(() => window.close(), 1400); }
+      else if (existed) msg(`You are already tracking this: ${p.title ?? p.shop}.`);
       else {
         const l = activeList(); // add it to the open list, like the app does
         if (l) await send('setInList', { listId: l.id, productId: p.id, inList: true });

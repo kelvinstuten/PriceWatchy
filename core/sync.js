@@ -10,6 +10,9 @@ import { cleanUrl, newProduct } from './model.js';
 
 const SYNC_VERSION = 1;
 
+/** Written by a newer PriceWatchy in another browser: this one can't read it, so it must not overwrite it either. */
+export const isNewerSync = (items) => items.meta?.v > SYNC_VERSION;
+
 /** Short stable key per product URL (FNV-1a hash), so each product is its own sync item. */
 export function syncKey(url) {
   let h = 0x811c9dc5;

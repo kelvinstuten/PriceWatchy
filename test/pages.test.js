@@ -103,3 +103,47 @@ test('inline event handlers are removed before reading; product data stays intac
   assert.match(out, /<span itemprop="price" content="19.99">€ 19,99<\/span>/);
   assert.match(out, /"offers":\{"price":"19.99","isOnline":true\}/); // JSON-LD untouched
 });
+
+test('a page that is gone: confirmed in a window once, then no window any more', async () => {
+  const store = createStore(memoryKv());
+  const { id } = await addProduct(store, { url: 'https://shop.nl/p', read: async () => found(20) });
+  let tabs = 0;
+  const viaTab = async () => { tabs++; return { ...found(null), gone: true }; };
+  fakeBrowser({ reads: found(null) });
+  globalThis.fetch = async () => new Response('', { status: 404, headers: { 'content-type': 'text/html' } });
+  for (let i = 0; i < 3; i++) {
+    const p = (await store.read()).products[0];
+    await saveRead(store, id, await readPage(p, viaTab));
+  }
+  assert.equal(tabs, 1);
+  const p = (await store.read()).products[0];
+  assert.match(p.error, /no longer exists/);
+  assert.equal(p.price, 20);
+  // A shop that only refuses downloads: the window still finds the price
+  const r = await readPage({ url: 'https://shop.nl/p' }, async () => found(30));
+  assert.deepEqual([r.price, r.needsTab], [30, true]);
+});
+
+test('rounds do not stack up; a lost connection stops one without marking products', async () => {
+  const { createChecks } = await import('../background/checks.js');
+  fakeBrowser({ reads: found(19) });
+  globalThis.chrome.storage = { session: { set: async () => {}, get: async () => ({}) } };
+  let online = true, downloads = 0;
+  globalThis.fetch = async () => { downloads++; return new Response('<html></html>', { headers: { 'content-type': 'text/html' } }); };
+  const store = createStore(memoryKv());
+  await addProduct(store, { url: 'https://shop.nl/p', read: async () => found(20) });
+  const checks = createChecks(store, () => online);
+  const first = checks.checkAll();
+  assert.equal(checks.checkAll(), null);
+  assert.equal(await first, true);
+  assert.equal(downloads, 1);
+  assert.equal(await checks.checkDue(), true); // just checked: nothing due
+  assert.equal(downloads, 1);
+
+  const { lastCheckAt } = await store.read();
+  globalThis.fetch = async () => { online = false; throw new TypeError('Failed to fetch'); };
+  globalThis.chrome.windows = { create: async () => { throw new Error('no connection'); } };
+  assert.equal(await checks.checkAll(), false);
+  const db = await store.read();
+  assert.deepEqual([db.products[0].error, db.products[0].price, db.lastCheckAt], [null, 19, lastCheckAt]);
+});

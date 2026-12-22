@@ -6,7 +6,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.target !== 'reader' || sender.id !== chrome.runtime.id) return false;
   try {
     const doc = new DOMParser().parseFromString(msg.html, 'text/html');
-    reply({ ok: true, data: extractProduct(msg.selector, doc, msg.url) });
+    reply({ ok: true, data: extractProduct(msg.selector, true, doc, msg.url) });
   } catch (e) {
     reply({ ok: false, error: String(e) });
   }

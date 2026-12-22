@@ -3,8 +3,8 @@
 //   checks.js   — price checks and the number on the toolbar icon
 //   pages.js    — opening and reading shop tabs, the price picker
 //   sync.js     — optional sync between browsers
-import { dueProducts, money, cleanUrl } from '../core/model.js';
-import { saveRead } from '../core/products.js';
+import { cleanUrl, money, otherCurrency } from '../core/model.js';
+import { savePick, saveRead } from '../core/products.js';
 import { createStore } from '../core/store.js';
 import { createChecks, showCount } from './checks.js';
 import { createCommands, errorMessage } from './commands.js';
@@ -12,6 +12,7 @@ import { ownTabs, pickInNewTab, readInHiddenWindow, readPage, readTab, startPick
 import { createSync } from './sync.js';
 
 const ALARM = 'pricewatchy-check';
+const RETRY_ALARM = 'pricewatchy-retry'; // the connection was down: try again soon, not a whole interval later
 const APP_URL = chrome.runtime.getURL('ui/app.html');
 
 const store = createStore(chrome.storage.local);
@@ -73,10 +74,8 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.alarms.onAlarm.addListener(async ({ name }) => {
-  if (name !== ALARM || (await checks.isChecking())) return;
-  const { products, settings } = await store.read();
-  const due = dueProducts(products, settings.interval, Date.now());
-  if (due.length) await checks.check(due.map((p) => p.id));
+  if (name !== ALARM && name !== RETRY_ALARM) return;
+  if ((await checks.checkDue()) === false) await chrome.alarms.create(RETRY_ALARM, { delayInMinutes: 5 });
 });
 
 // Right-click "Track this page": the answer appears as a short message on the page itself
@@ -84,14 +83,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'track' || !tab?.id) return;
   try {
     const { product: p, existed, picking } = await run({ cmd: 'trackTab', tabId: tab.id });
+    if (picking) return; // the "click the price" bar is on the page
     if (existed) toast(tab.id, "PriceWatchy: you're already tracking this page");
-    else if (!picking) toast(tab.id, `PriceWatchy: tracking at ${money(p.price, p.currency)}`);
+    else toast(tab.id, `PriceWatchy: tracking at ${money(p.price, p.currency)}`);
   } catch (e) {
     toast(tab.id, `PriceWatchy couldn't track this page: ${errorMessage(e)}`, true);
   }
 });
 
-// Visiting a tracked product yourself is a free price check. Still no price there? Then let the user pick it.
+// Visiting a tracked product yourself is a free price check. Never had a price, or the picked one is gone? Then let the
+// user pick it (not when it's sold out: then there may be no price to click).
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (info.status !== 'complete' || ownTabs.has(tabId) || tab.incognito) return;
   const url = cleanUrl(tab.url ?? '');
@@ -99,8 +100,10 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (!p) return;
   try {
     const r = await readTab(tabId, p.selector, 3);
+    if (r.stale) return; // may still hold the previous product's data
     await saveRead(store, p.id, r);
-    if (r.price === null && p.price === null && !r.blocked) await startPickerIn(tabId, p.id);
+    const pickable = r.price === null && !r.blocked && !r.gone && r.availability !== 'Out of stock';
+    if (pickable && (p.price === null || p.selector)) await startPickerIn(tabId, p.id);
   } catch { /* the user navigated away */ }
 });
 
@@ -129,12 +132,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 async function onPicked(productId, selector, tabId) {
+  const p = (await store.read()).products.find((x) => x.id === productId);
+  if (!p) return;
   const r = await readTab(tabId, selector, 2).catch(() => null);
   if (!r || r.price === null) {
     toast(tabId, "PriceWatchy couldn't read a price there. Open the product again to pick it once more.", true);
     return;
   }
-  await store.update(({ db }) => { const p = db.products.find((x) => x.id === productId); if (p) p.selector = selector; });
-  await saveRead(store, productId, r);
-  toast(tabId, `PriceWatchy: tracking at ${money(r.price, r.currency)}`);
+  // Would the old way read a different price from this same page? Then the earlier prices were wrong: start over
+  const old = p.price === null ? null : await readTab(tabId, p.selector, 1).catch(() => null);
+  const startOver = p.price !== null && (otherCurrency(p, r) || (!!old && old.price !== null && old.price !== r.price));
+  await savePick(store, productId, selector, r, startOver);
+  toast(tabId, `PriceWatchy: tracking at ${money(r.price, r.currency ?? p.currency)}${startOver ? '. Its price history starts again.' : ''}`);
 }
